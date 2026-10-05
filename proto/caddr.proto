@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package caddr;
+
+option go_package = "./";
+
+message PingRequest {
+  // empty for now
+}
+
+message PingResponse {
+  string message = 1;
+}
+
+service CaddrService {
+  rpc Ping(PingRequest) returns (PingResponse);
+}
