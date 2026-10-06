@@ -8,6 +8,8 @@ import (
 	"syscall"
 
 	pb "caddr/gen/go"
+	"caddr/internal/blob"
+	"caddr/internal/config"
 	"caddr/internal/interceptor"
 	"caddr/internal/service"
 
@@ -20,6 +22,13 @@ func main() {
 		syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
+	blobCfg := config.LoadBlobConfig()
+	b, err := blob.New(ctx, blobCfg)
+	if err != nil {
+		log.Fatalf("blob connection failed: %v\n", err)
+	}
+	log.Println("blob connected successfully")
+
 	lis, err := net.Listen("tcp", ":8081")
 	if err != nil {
 		log.Fatalf("failed to listen: %v\n", err)
@@ -30,7 +39,7 @@ func main() {
 		grpc.ChainStreamInterceptor(interceptor.StreamLoggingInterceptor),
 	)
 
-	svc := service.New()
+	svc := service.New(b)
 	pb.RegisterCaddrServiceServer(srv, svc)
 
 	reflection.Register(srv)

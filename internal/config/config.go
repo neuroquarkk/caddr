@@ -1,0 +1,26 @@
+package config
+
+import "os"
+
+type BlobConfig struct {
+	Endpoint string
+	Key      string
+	Secret   string
+	Bucket   string
+}
+
+func LoadBlobConfig() *BlobConfig {
+	return &BlobConfig{
+		Endpoint: loadEnv("BLOB_URL", "http://localhost:9000"),
+		Key:      loadEnv("BLOB_KEY", "admin"),
+		Secret:   loadEnv("BLOB_SECRET", "secret123"),
+		Bucket:   loadEnv("BLOB_BUCKET", "caddr"),
+	}
+}
+
+func loadEnv(key, def string) string {
+	if val, ok := os.LookupEnv(key); ok {
+		return val
+	}
+	return def
+}
