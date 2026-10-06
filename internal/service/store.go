@@ -1,3 +1,10 @@
 package service
 
-type BlobStore interface{}
+import (
+	"context"
+	"io"
+)
+
+type BlobStore interface {
+	Upload(context.Context, string, io.Reader) error
+}

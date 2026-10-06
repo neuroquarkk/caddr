@@ -2,8 +2,14 @@ package service
 
 import (
 	"context"
+	"io"
+	"log"
+	"uuid"
 
 	pb "caddr/gen/go"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type Service struct {
@@ -22,4 +28,64 @@ func (s *Service) Ping(
 	req *pb.PingRequest,
 ) (*pb.PingResponse, error) {
 	return &pb.PingResponse{Message: "PONG"}, nil
+}
+
+func (s *Service) Upload(
+	stream pb.CaddrService_UploadServer,
+) error {
+	ctx := stream.Context()
+	key := uuid.New().String()
+
+	rcv, err := stream.Recv()
+	if err == io.EOF {
+		return status.Error(codes.InvalidArgument, "empty upload")
+	}
+	if err != nil {
+		return err
+	}
+
+	pr, pw := io.Pipe()
+	errCh := make(chan error, 1)
+
+	go func() {
+		err := s.blob.Upload(ctx, key, pr)
+		pr.CloseWithError(err)
+		errCh <- err
+	}()
+
+	var recvErr error
+	for {
+		if _, err := pw.Write(rcv.Chunk); err != nil {
+			break
+		}
+
+		rcv, err = stream.Recv()
+		if err == io.EOF {
+			break
+		}
+
+		if err != nil {
+			recvErr = err
+			break
+		}
+	}
+	pw.CloseWithError(recvErr)
+	uploadErr := <-errCh
+
+	if recvErr != nil {
+		if _, ok := status.FromError(recvErr); ok {
+			return recvErr
+		}
+		log.Printf("recv error: %v", recvErr)
+		return status.Error(codes.Internal, "failed to receive upload")
+	}
+
+	if uploadErr != nil {
+		log.Printf("upload error: %v", uploadErr)
+		return status.Error(codes.Internal, "upload failed")
+	}
+
+	return stream.SendAndClose(&pb.UploadResponse{
+		Key: key,
+	})
 }

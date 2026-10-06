@@ -8,10 +8,19 @@ message PingRequest {
   // empty for now
 }
 
+message UploadRequest {
+  bytes chunk = 1;
+}
+
 message PingResponse {
   string message = 1;
 }
 
+message UploadResponse {
+  string key = 1;
+}
+
 service CaddrService {
   rpc Ping(PingRequest) returns (PingResponse);
+  rpc Upload(stream UploadRequest) returns (UploadResponse);
 }
