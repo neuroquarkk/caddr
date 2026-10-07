@@ -6,6 +6,7 @@ import (
 	"net"
 	"os/signal"
 	"syscall"
+	"time"
 
 	pb "caddr/gen/go"
 	"caddr/internal/blob"
@@ -52,5 +53,16 @@ func main() {
 	}()
 
 	<-ctx.Done()
-	srv.GracefulStop()
+
+	done := make(chan struct{})
+	go func() {
+		srv.GracefulStop()
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		srv.Stop()
+	}
 }
