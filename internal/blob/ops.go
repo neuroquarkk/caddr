@@ -2,10 +2,14 @@ package blob
 
 import (
 	"context"
+	"errors"
 	"io"
+
+	"caddr/internal/errs"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/s3/transfermanager"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 func (b *Blob) Upload(
@@ -30,6 +34,10 @@ func (b *Blob) Download(
 		Key:    aws.String(key),
 	})
 	if err != nil {
+		var nf *types.NotFound
+		if errors.As(err, &nf) {
+			return nil, errs.ErrObjectNotFound
+		}
 		return nil, err
 	}
 	return out.Body, nil

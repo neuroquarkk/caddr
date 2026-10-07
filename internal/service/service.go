@@ -2,11 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log"
 	"uuid"
 
 	pb "caddr/gen/go"
+	"caddr/internal/errs"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -101,6 +103,9 @@ func (s *Service) Download(
 
 	data, err := s.blob.Download(stream.Context(), key)
 	if err != nil {
+		if errors.Is(err, errs.ErrObjectNotFound) {
+			return status.Error(codes.NotFound, err.Error())
+		}
 		log.Printf("download error: %v\n", err)
 		return status.Error(codes.Internal, "download failed")
 	}
