@@ -76,16 +76,52 @@ func (s *Service) Upload(
 		if _, ok := status.FromError(recvErr); ok {
 			return recvErr
 		}
-		log.Printf("recv error: %v", recvErr)
+		log.Printf("recv error: %v\n", recvErr)
 		return status.Error(codes.Internal, "failed to receive upload")
 	}
 
 	if uploadErr != nil {
-		log.Printf("upload error: %v", uploadErr)
+		log.Printf("upload error: %v\n", uploadErr)
 		return status.Error(codes.Internal, "upload failed")
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{
 		Key: key,
 	})
+}
+
+func (s *Service) Download(
+	in *pb.DownloadRequest,
+	stream pb.CaddrService_DownloadServer,
+) error {
+	key := in.Key
+	if err := validateKey(key); err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	data, err := s.blob.Download(stream.Context(), key)
+	if err != nil {
+		log.Printf("download error: %v\n", err)
+		return status.Error(codes.Internal, "download failed")
+	}
+
+	buf := make([]byte, 1<<20)
+	for {
+		n, err := data.Read(buf)
+		if n > 0 {
+			if err := stream.Send(&pb.DownloadResponse{
+				Chunk: buf[:n],
+			}); err != nil {
+				return err
+			}
+		}
+
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			log.Printf("download failed: %v\n", err)
+			return status.Error(codes.Internal, "download failed")
+		}
+	}
 }

@@ -36,6 +36,7 @@ func New(ctx context.Context, cfg *config.BlobConfig) (*Blob, error) {
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.BaseEndpoint = aws.String(cfg.Endpoint)
 		o.UsePathStyle = true
+		o.DisableLogOutputChecksumValidationSkipped = true
 	})
 
 	if _, err := client.HeadBucket(ctx, &s3.HeadBucketInput{

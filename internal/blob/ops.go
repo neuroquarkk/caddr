@@ -20,3 +20,17 @@ func (b *Blob) Upload(
 	})
 	return err
 }
+
+func (b *Blob) Download(
+	ctx context.Context,
+	key string,
+) (io.Reader, error) {
+	out, err := b.mngr.GetObject(ctx, &transfermanager.GetObjectInput{
+		Bucket: b.bucket,
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out.Body, nil
+}

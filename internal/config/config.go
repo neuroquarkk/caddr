@@ -11,7 +11,7 @@ type BlobConfig struct {
 
 func LoadBlobConfig() *BlobConfig {
 	return &BlobConfig{
-		Endpoint: loadEnv("BLOB_URL", "http://localhost:9000"),
+		Endpoint: loadEnv("BLOB_URL", "http://localhost:8333"),
 		Key:      loadEnv("BLOB_KEY", "admin"),
 		Secret:   loadEnv("BLOB_SECRET", "secret123"),
 		Bucket:   loadEnv("BLOB_BUCKET", "caddr"),
