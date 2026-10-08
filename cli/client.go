@@ -1,0 +1,112 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+
+	pb "caddr/gen/go"
+
+	"google.golang.org/grpc"
+)
+
+type client struct {
+	client pb.CaddrServiceClient
+}
+
+func newClient(conn *grpc.ClientConn) *client {
+	return &client{client: pb.NewCaddrServiceClient(conn)}
+}
+
+func (c *client) ping(ctx context.Context) error {
+	resp, err := c.client.Ping(ctx, &pb.PingRequest{})
+	if err != nil {
+		return err
+	}
+	fmt.Println(resp.Message)
+	return nil
+}
+
+func (c *client) upload(ctx context.Context, fp string) error {
+	file, err := os.Open(fp)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	stream, err := c.client.Upload(ctx)
+	if err != nil {
+		return err
+	}
+
+	buf := make([]byte, 64*1024)
+	for {
+		n, err := file.Read(buf)
+		if n > 0 {
+			if err := stream.Send(
+				&pb.UploadRequest{Chunk: buf[:n]},
+			); err != nil {
+				return err
+			}
+		}
+
+		if err == io.EOF {
+			resp, err := stream.CloseAndRecv()
+			if err != nil {
+				return err
+			}
+			fmt.Println(resp.Key)
+			return nil
+		}
+
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func (c *client) download(
+	ctx context.Context,
+	key string,
+	out string,
+) error {
+	stream, err := c.client.Download(ctx, &pb.DownloadRequest{Key: key})
+	if err != nil {
+		return err
+	}
+
+	file, err := os.Create(out)
+	if err != nil {
+		return err
+	}
+	ok := false
+	defer func() {
+		file.Close()
+		if !ok {
+			os.Remove(out)
+		}
+	}()
+
+	var total int64
+
+	for {
+		resp, err := stream.Recv()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+
+		n, err := file.Write(resp.Chunk)
+		if err != nil {
+			return err
+		}
+		total += int64(n)
+	}
+
+	ok = true
+	fmt.Printf("wrote %d bytes to %s\n", total, out)
+	return nil
+}
