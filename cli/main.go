@@ -51,7 +51,7 @@ func main() {
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
-		fmt.Println("failed to create client: %v\n", err)
+		fmt.Printf("failed to create client: %v\n", err)
 		os.Exit(1)
 	}
 	defer conn.Close()
