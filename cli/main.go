@@ -35,6 +35,8 @@ func main() {
 		"ping":     0,
 		"upload":   1,
 		"download": 2,
+		"delete":   1,
+		"exists":   1,
 	}
 	n, ok := need[cmd]
 	if !ok || len(args) != n {
@@ -58,26 +60,26 @@ func main() {
 
 	client := newClient(conn)
 
+	var cErr error
 	switch cmd {
 	case "ping":
-		err := client.ping(ctx)
-		if err != nil {
-			fmt.Println(err)
-			os.Exit(1)
-		}
+		cErr = client.ping(ctx)
 
 	case "upload":
-		err := client.upload(ctx, args[0])
-		if err != nil {
-			fmt.Println(err)
-			os.Exit(1)
-		}
+		cErr = client.upload(ctx, args[0])
 
 	case "download":
-		err := client.download(ctx, args[0], args[1])
-		if err != nil {
-			fmt.Println(err)
-			os.Exit(1)
-		}
+		cErr = client.download(ctx, args[0], args[1])
+
+	case "delete":
+		cErr = client.delete(ctx, args[0])
+
+	case "exists":
+		cErr = client.exists(ctx, args[0])
+	}
+
+	if cErr != nil {
+		fmt.Println(cErr)
+		os.Exit(1)
 	}
 }

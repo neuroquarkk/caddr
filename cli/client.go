@@ -110,3 +110,21 @@ func (c *client) download(
 	fmt.Printf("wrote %d bytes to %s\n", total, out)
 	return nil
 }
+
+func (c *client) delete(ctx context.Context, key string) error {
+	_, err := c.client.Delete(ctx, &pb.DeleteRequest{
+		Key: key,
+	})
+	return err
+}
+
+func (c *client) exists(ctx context.Context, key string) error {
+	resp, err := c.client.Exists(ctx, &pb.ExistsRequest{
+		Key: key,
+	})
+	if err != nil {
+		return err
+	}
+	fmt.Printf("key=%s, exists=%t\n", key, resp.Exists)
+	return nil
+}
