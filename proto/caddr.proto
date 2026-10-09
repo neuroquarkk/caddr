@@ -16,6 +16,14 @@ message DownloadRequest {
   string key = 1;
 }
 
+message DeleteRequest {
+  string key = 1;
+}
+
+message ExistsRequest {
+  string key = 1;
+}
+
 message PingResponse {
   string message = 1;
 }
@@ -28,8 +36,18 @@ message DownloadResponse {
   bytes chunk = 1;
 }
 
+message DeleteResponse {
+  // empty for now
+}
+
+message ExistsResponse {
+  bool exists = 1;
+}
+
 service CaddrService {
   rpc Ping(PingRequest) returns (PingResponse);
   rpc Upload(stream UploadRequest) returns (UploadResponse);
   rpc Download(DownloadRequest) returns (stream DownloadResponse);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+  rpc Exists(ExistsRequest) returns (ExistsResponse);
 }

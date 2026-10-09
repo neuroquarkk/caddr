@@ -130,3 +130,40 @@ func (s *Service) Download(
 		}
 	}
 }
+
+func (s *Service) Delete(
+	ctx context.Context,
+	req *pb.DeleteRequest,
+) (*pb.DeleteResponse, error) {
+	key := req.Key
+	if err := validateKey(key); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	if err := s.blob.Delete(ctx, key); err != nil {
+		log.Printf("delete failed: %v\n", err)
+		return nil, status.Error(codes.Internal, "delete failed")
+	}
+
+	return &pb.DeleteResponse{}, nil
+}
+
+func (s *Service) Exists(
+	ctx context.Context,
+	req *pb.ExistsRequest,
+) (*pb.ExistsResponse, error) {
+	key := req.Key
+	if err := validateKey(key); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	exists, err := s.blob.Exists(ctx, key)
+	if err != nil {
+		log.Printf("exists failed: %v\n", err)
+		return nil, status.Error(codes.Internal, "exists failed")
+	}
+
+	return &pb.ExistsResponse{
+		Exists: exists,
+	}, nil
+}
