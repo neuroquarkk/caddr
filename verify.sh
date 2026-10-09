@@ -19,6 +19,7 @@ head -c "$((SIZE_MB * 1024 * 1024))" /dev/urandom >"$SRC"
 
 KEY="$("$CLI" -host "$HOST" -port "$PORT" upload "$SRC")"
 "$CLI" -host "$HOST" -port "$PORT" download "$KEY" "$DST" >/dev/null
+"$CLI" -host "$HOST" -port "$PORT" delete "$KEY" >/dev/null
 
 if cmp -s "$SRC" "$DST"; then
     echo "OK: ${SIZE_MB}MB matches (key=$KEY)"
