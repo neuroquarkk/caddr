@@ -16,12 +16,14 @@ import (
 
 type Service struct {
 	pb.UnimplementedCaddrServiceServer
-	blob BlobStore
+	blob          BlobStore
+	maxUploadSize int64
 }
 
 func New(b BlobStore) *Service {
 	return &Service{
-		blob: b,
+		blob:          b,
+		maxUploadSize: 1 << 30, // 1 GiB
 	}
 }
 
@@ -55,8 +57,17 @@ func (s *Service) Upload(
 		errCh <- err
 	}()
 
-	var recvErr error
+	var (
+		recvErr error
+		total   int64
+	)
 	for {
+		total += int64(len(rcv.Chunk))
+		if total > s.maxUploadSize {
+			recvErr = status.Errorf(codes.ResourceExhausted,
+				"upload exceeds %d bytes", s.maxUploadSize)
+			break
+		}
 		if _, err := pw.Write(rcv.Chunk); err != nil {
 			break
 		}
@@ -110,7 +121,7 @@ func (s *Service) Download(
 		return status.Error(codes.Internal, "download failed")
 	}
 
-	buf := make([]byte, 1<<20)
+	buf := make([]byte, 1<<20) // 1 MiB
 	for {
 		n, err := data.Read(buf)
 		if n > 0 {
