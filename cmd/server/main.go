@@ -11,6 +11,7 @@ import (
 	pb "caddr/gen/go"
 	"caddr/internal/blob"
 	"caddr/internal/config"
+	"caddr/internal/db/postgres"
 	"caddr/internal/interceptor"
 	"caddr/internal/service"
 
@@ -30,6 +31,14 @@ func main() {
 	}
 	log.Println("blob connected successfully")
 
+	cfg := config.LoadConfig()
+	p, err := postgres.New(ctx, cfg.POSTGRES_URL)
+	if err != nil {
+		log.Fatalf("database connection failed: %v\n", err)
+	}
+	defer p.Close()
+	log.Println("database connected successfully")
+
 	lis, err := net.Listen("tcp", ":8081")
 	if err != nil {
 		log.Fatalf("failed to listen: %v\n", err)
@@ -40,7 +49,7 @@ func main() {
 		grpc.ChainStreamInterceptor(interceptor.StreamLoggingInterceptor),
 	)
 
-	svc := service.New(b)
+	svc := service.New(b, p)
 	pb.RegisterCaddrServiceServer(srv, svc)
 
 	reflection.Register(srv)

@@ -17,12 +17,14 @@ import (
 type Service struct {
 	pb.UnimplementedCaddrServiceServer
 	blob          BlobStore
+	db            DBStore
 	maxUploadSize int64
 }
 
-func New(b BlobStore) *Service {
+func New(b BlobStore, d DBStore) *Service {
 	return &Service{
 		blob:          b,
+		db:            d,
 		maxUploadSize: 1 << 30, // 1 GiB
 	}
 }
@@ -95,6 +97,11 @@ func (s *Service) Upload(
 
 	if uploadErr != nil {
 		log.Printf("upload error: %v\n", uploadErr)
+		return status.Error(codes.Internal, "upload failed")
+	}
+
+	if err := s.db.CreateMetadata(ctx, key, total); err != nil {
+		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
 	}
 

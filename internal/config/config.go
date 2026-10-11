@@ -9,6 +9,19 @@ type BlobConfig struct {
 	Bucket   string
 }
 
+type Config struct {
+	POSTGRES_URL string
+}
+
+func LoadConfig() *Config {
+	return &Config{
+		POSTGRES_URL: loadEnv(
+			"POSTGRES_URL",
+			"postgres://postgres:postgres@localhost:5432/caddr_db",
+		),
+	}
+}
+
 func LoadBlobConfig() *BlobConfig {
 	return &BlobConfig{
 		Endpoint: loadEnv("BLOB_URL", "http://localhost:8333"),

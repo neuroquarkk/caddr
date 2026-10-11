@@ -11,3 +11,7 @@ type BlobStore interface {
 	Delete(context.Context, string) error
 	Exists(context.Context, string) (bool, error)
 }
+
+type DBStore interface {
+	CreateMetadata(context.Context, string, int64) error
+}
