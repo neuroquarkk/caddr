@@ -11,3 +11,12 @@ func (d *DB) CreateMetadata(
 	_, err := d.pool.Exec(ctx, query, id, size)
 	return err
 }
+
+func (d *DB) DeleteMetadata(
+	ctx context.Context,
+	id string,
+) error {
+	query := "DELETE FROM metadata WHERE id = $1"
+	_, err := d.pool.Exec(ctx, query, id)
+	return err
+}

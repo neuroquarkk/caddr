@@ -14,4 +14,5 @@ type BlobStore interface {
 
 type DBStore interface {
 	CreateMetadata(context.Context, string, int64) error
+	DeleteMetadata(context.Context, string) error
 }

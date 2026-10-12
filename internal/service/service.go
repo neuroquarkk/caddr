@@ -163,6 +163,11 @@ func (s *Service) Delete(
 		return nil, status.Error(codes.Internal, "delete failed")
 	}
 
+	if err := s.db.DeleteMetadata(ctx, key); err != nil {
+		log.Printf("failed to delete metadata: %v\n", err)
+		return nil, status.Error(codes.Internal, "delete failed")
+	}
+
 	return &pb.DeleteResponse{}, nil
 }
 
