@@ -37,6 +37,7 @@ func main() {
 		"download": 2,
 		"delete":   1,
 		"exists":   1,
+		"stat":     1,
 	}
 	n, ok := need[cmd]
 	if !ok || len(args) != n {
@@ -76,6 +77,9 @@ func main() {
 
 	case "exists":
 		cErr = client.exists(ctx, args[0])
+
+	case "stat":
+		cErr = client.getMetadata(ctx, args[0])
 	}
 
 	if cErr != nil {

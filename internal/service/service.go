@@ -190,3 +190,27 @@ func (s *Service) Exists(
 		Exists: exists,
 	}, nil
 }
+
+func (s *Service) GetMetadata(
+	ctx context.Context,
+	req *pb.GetMetadataRequest,
+) (*pb.GetMetadataResponse, error) {
+	key := req.Key
+	if err := validateKey(key); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	data, err := s.db.GetMetadata(ctx, key)
+	if err != nil {
+		if errors.Is(err, errs.ErrObjectNotFound) {
+			return nil, status.Error(codes.NotFound, "metadata not found")
+		}
+		log.Printf("metadata get failed: %v\n", err)
+		return nil, status.Error(codes.Internal, "metadata get failed")
+	}
+
+	return &pb.GetMetadataResponse{
+		Key:       data.Id,
+		SizeBytes: data.SizeBytes,
+	}, nil
+}

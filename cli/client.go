@@ -128,3 +128,17 @@ func (c *client) exists(ctx context.Context, key string) error {
 	fmt.Printf("key=%s, exists=%t\n", key, resp.Exists)
 	return nil
 }
+
+func (c *client) getMetadata(ctx context.Context, key string) error {
+	resp, err := c.client.GetMetadata(ctx, &pb.GetMetadataRequest{
+		Key: key,
+	})
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("%-12s: %s\n", "key", resp.GetKey())
+	fmt.Printf("%-12s: %d\n", "size_bytes", resp.GetSizeBytes())
+
+	return nil
+}

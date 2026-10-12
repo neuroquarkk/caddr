@@ -1,6 +1,14 @@
 package postgres
 
-import "context"
+import (
+	"context"
+	"errors"
+
+	"caddr/internal/errs"
+	"caddr/internal/model"
+
+	"github.com/jackc/pgx/v5"
+)
 
 func (d *DB) CreateMetadata(
 	ctx context.Context,
@@ -19,4 +27,22 @@ func (d *DB) DeleteMetadata(
 	query := "DELETE FROM metadata WHERE id = $1"
 	_, err := d.pool.Exec(ctx, query, id)
 	return err
+}
+
+func (d *DB) GetMetadata(
+	ctx context.Context,
+	key string,
+) (*model.Metadata, error) {
+	query := "SELECT id, size_bytes FROM metadata WHERE id = $1"
+	var m model.Metadata
+
+	err := d.pool.QueryRow(ctx, query, key).Scan(&m.Id, &m.SizeBytes)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errs.ErrObjectNotFound
+		}
+		return nil, err
+	}
+
+	return &m, nil
 }

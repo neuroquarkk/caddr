@@ -24,6 +24,10 @@ message ExistsRequest {
   string key = 1;
 }
 
+message GetMetadataRequest {
+  string key = 1;
+}
+
 message PingResponse {
   string message = 1;
 }
@@ -44,10 +48,16 @@ message ExistsResponse {
   bool exists = 1;
 }
 
+message GetMetadataResponse {
+  string key = 1;
+  int64 size_bytes = 2;
+}
+
 service CaddrService {
   rpc Ping(PingRequest) returns (PingResponse);
   rpc Upload(stream UploadRequest) returns (UploadResponse);
   rpc Download(DownloadRequest) returns (stream DownloadResponse);
   rpc Delete(DeleteRequest) returns (DeleteResponse);
   rpc Exists(ExistsRequest) returns (ExistsResponse);
+  rpc GetMetadata(GetMetadataRequest) returns (GetMetadataResponse);
 }

@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"io"
+
+	"caddr/internal/model"
 )
 
 type BlobStore interface {
@@ -15,4 +17,5 @@ type BlobStore interface {
 type DBStore interface {
 	CreateMetadata(context.Context, string, int64) error
 	DeleteMetadata(context.Context, string) error
+	GetMetadata(context.Context, string) (*model.Metadata, error)
 }

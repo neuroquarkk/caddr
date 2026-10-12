@@ -18,6 +18,7 @@ DST="$WORK/dst.bin"
 head -c "$((SIZE_MB * 1024 * 1024))" /dev/urandom >"$SRC"
 
 KEY="$("$CLI" -host "$HOST" -port "$PORT" upload "$SRC")"
+"$CLI" -host "$HOST" -port "$PORT" stat "$KEY"
 "$CLI" -host "$HOST" -port "$PORT" download "$KEY" "$DST" >/dev/null
 "$CLI" -host "$HOST" -port "$PORT" delete "$KEY" >/dev/null
 
