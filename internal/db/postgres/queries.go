@@ -46,3 +46,17 @@ func (d *DB) GetMetadata(
 
 	return &m, nil
 }
+
+func (d *DB) ExistsMetadata(
+	ctx context.Context,
+	key string,
+) (bool, error) {
+	query := "SELECT EXISTS(SELECT 1 FROM metadata WHERE id = $1)"
+
+	var exists bool
+	err := d.pool.QueryRow(ctx, query, key).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+	return exists, nil
+}

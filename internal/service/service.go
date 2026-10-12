@@ -119,7 +119,18 @@ func (s *Service) Download(
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	data, err := s.blob.Download(stream.Context(), key)
+	ctx := stream.Context()
+
+	exists, err := s.db.ExistsMetadata(ctx, key)
+	if err != nil {
+		log.Printf("download database error: %v\n", err)
+		return status.Error(codes.Internal, "download failed")
+	}
+	if !exists {
+		return status.Error(codes.NotFound, "object not found")
+	}
+
+	data, err := s.blob.Download(ctx, key)
 	if err != nil {
 		if errors.Is(err, errs.ErrObjectNotFound) {
 			return status.Error(codes.NotFound, err.Error())
@@ -180,7 +191,7 @@ func (s *Service) Exists(
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	exists, err := s.blob.Exists(ctx, key)
+	exists, err := s.db.ExistsMetadata(ctx, key)
 	if err != nil {
 		log.Printf("exists failed: %v\n", err)
 		return nil, status.Error(codes.Internal, "exists failed")

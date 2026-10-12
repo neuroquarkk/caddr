@@ -18,4 +18,5 @@ type DBStore interface {
 	CreateMetadata(context.Context, string, int64) error
 	DeleteMetadata(context.Context, string) error
 	GetMetadata(context.Context, string) (*model.Metadata, error)
+	ExistsMetadata(context.Context, string) (bool, error)
 }
