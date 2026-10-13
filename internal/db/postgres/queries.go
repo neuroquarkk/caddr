@@ -12,11 +12,14 @@ import (
 
 func (d *DB) CreateMetadata(
 	ctx context.Context,
-	id string,
+	id, hash string,
 	size int64,
 ) error {
-	query := "INSERT INTO metadata (id, size_bytes) VALUES ($1, $2)"
-	_, err := d.pool.Exec(ctx, query, id, size)
+	query := `
+		INSERT INTO metadata (id, hash, size_bytes)
+		VALUES ($1, $2, $3)
+	`
+	_, err := d.pool.Exec(ctx, query, id, hash, size)
 	return err
 }
 
@@ -33,10 +36,12 @@ func (d *DB) GetMetadata(
 	ctx context.Context,
 	key string,
 ) (*model.Metadata, error) {
-	query := "SELECT id, size_bytes FROM metadata WHERE id = $1"
+	query := "SELECT id, hash, size_bytes FROM metadata WHERE id = $1"
 	var m model.Metadata
 
-	err := d.pool.QueryRow(ctx, query, key).Scan(&m.Id, &m.SizeBytes)
+	err := d.pool.QueryRow(ctx, query, key).Scan(
+		&m.Id, &m.Hash, &m.SizeBytes,
+	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errs.ErrObjectNotFound

@@ -139,6 +139,7 @@ func (c *client) getMetadata(ctx context.Context, key string) error {
 
 	fmt.Printf("%-12s: %s\n", "key", resp.GetKey())
 	fmt.Printf("%-12s: %d\n", "size_bytes", resp.GetSizeBytes())
+	fmt.Printf("%-12s: %s\n", "hash", resp.GetHash())
 
 	return nil
 }

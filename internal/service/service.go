@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io"
 	"log"
@@ -10,6 +12,7 @@ import (
 	pb "caddr/gen/go"
 	"caddr/internal/errs"
 
+	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -63,6 +66,8 @@ func (s *Service) Upload(
 		recvErr error
 		total   int64
 	)
+
+	h := sha256.New()
 	for {
 		total += int64(len(rcv.Chunk))
 		if total > s.maxUploadSize {
@@ -70,6 +75,8 @@ func (s *Service) Upload(
 				"upload exceeds %d bytes", s.maxUploadSize)
 			break
 		}
+
+		h.Write(rcv.Chunk)
 		if _, err := pw.Write(rcv.Chunk); err != nil {
 			break
 		}
@@ -100,7 +107,8 @@ func (s *Service) Upload(
 		return status.Error(codes.Internal, "upload failed")
 	}
 
-	if err := s.db.CreateMetadata(ctx, key, total); err != nil {
+	hash := hex.EncodeToString(h.Sum(nil))
+	if err := s.db.CreateMetadata(ctx, key, hash, total); err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
 	}
@@ -169,13 +177,25 @@ func (s *Service) Delete(
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	if err := s.blob.Delete(ctx, key); err != nil {
-		log.Printf("delete failed: %v\n", err)
-		return nil, status.Error(codes.Internal, "delete failed")
-	}
+	var g errgroup.Group
 
-	if err := s.db.DeleteMetadata(ctx, key); err != nil {
-		log.Printf("failed to delete metadata: %v\n", err)
+	g.Go(func() error {
+		if err := s.blob.Delete(ctx, key); err != nil {
+			log.Printf("delete failed: %v\n", err)
+			return err
+		}
+		return nil
+	})
+
+	g.Go(func() error {
+		if err := s.db.DeleteMetadata(ctx, key); err != nil {
+			log.Printf("failed to delete metadata: %v\n", err)
+			return err
+		}
+		return nil
+	})
+
+	if err := g.Wait(); err != nil {
 		return nil, status.Error(codes.Internal, "delete failed")
 	}
 
@@ -223,5 +243,6 @@ func (s *Service) GetMetadata(
 	return &pb.GetMetadataResponse{
 		Key:       data.Id,
 		SizeBytes: data.SizeBytes,
+		Hash:      data.Hash,
 	}, nil
 }
