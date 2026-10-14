@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -51,6 +52,11 @@ func (s *Service) Upload(
 	}
 	if err != nil {
 		return err
+	}
+
+	ct, err := resolveContentType(rcv.ContentType, rcv.Chunk)
+	if err != nil {
+		return status.Error(codes.InvalidArgument, err.Error())
 	}
 
 	pr, pw := io.Pipe()
@@ -108,7 +114,7 @@ func (s *Service) Upload(
 	}
 
 	hash := hex.EncodeToString(h.Sum(nil))
-	if err := s.db.CreateMetadata(ctx, key, hash, total); err != nil {
+	if err := s.db.CreateMetadata(ctx, key, hash, ct, total); err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
 	}
@@ -129,13 +135,19 @@ func (s *Service) Download(
 
 	ctx := stream.Context()
 
-	exists, err := s.db.ExistsMetadata(ctx, key)
+	md, err := s.db.GetMetadata(ctx, key)
 	if err != nil {
+		if errors.Is(err, errs.ErrObjectNotFound) {
+			return status.Error(codes.NotFound, "object not found")
+		}
 		log.Printf("download database error: %v\n", err)
 		return status.Error(codes.Internal, "download failed")
 	}
-	if !exists {
-		return status.Error(codes.NotFound, "object not found")
+
+	if err := stream.SetHeader(
+		metadata.Pairs("x-content-type", md.ContentType),
+	); err != nil {
+		return err
 	}
 
 	data, err := s.blob.Download(ctx, key)
@@ -241,8 +253,9 @@ func (s *Service) GetMetadata(
 	}
 
 	return &pb.GetMetadataResponse{
-		Key:       data.Id,
-		SizeBytes: data.SizeBytes,
-		Hash:      data.Hash,
+		Key:         data.Id,
+		SizeBytes:   data.SizeBytes,
+		Hash:        data.Hash,
+		ContentType: data.ContentType,
 	}, nil
 }

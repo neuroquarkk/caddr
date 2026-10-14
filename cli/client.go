@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"mime"
 	"os"
+	"path/filepath"
 
 	pb "caddr/gen/go"
 
@@ -41,14 +43,17 @@ func (c *client) upload(ctx context.Context, fp string) error {
 	}
 
 	buf := make([]byte, 64*1024)
+	ct := mime.TypeByExtension(filepath.Ext(fp))
+
 	for {
 		n, err := file.Read(buf)
 		if n > 0 {
 			if err := stream.Send(
-				&pb.UploadRequest{Chunk: buf[:n]},
+				&pb.UploadRequest{Chunk: buf[:n], ContentType: ct},
 			); err != nil {
 				return err
 			}
+			ct = ""
 		}
 
 		if err == io.EOF {
@@ -76,6 +81,17 @@ func (c *client) download(
 		return err
 	}
 
+	hdr, err := stream.Header()
+	if err != nil {
+		return err
+	}
+
+	ct := "unknown"
+	if v := hdr.Get("x-content-type"); len(v) > 0 {
+		ct = v[0]
+	}
+
+	out = withExt(out, ct)
 	file, err := os.Create(out)
 	if err != nil {
 		return err
@@ -140,6 +156,7 @@ func (c *client) getMetadata(ctx context.Context, key string) error {
 	fmt.Printf("%-12s: %s\n", "key", resp.GetKey())
 	fmt.Printf("%-12s: %d\n", "size_bytes", resp.GetSizeBytes())
 	fmt.Printf("%-12s: %s\n", "hash", resp.GetHash())
+	fmt.Printf("%-12s: %s\n", "content_type", resp.GetContentType())
 
 	return nil
 }

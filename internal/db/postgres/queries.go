@@ -12,14 +12,14 @@ import (
 
 func (d *DB) CreateMetadata(
 	ctx context.Context,
-	id, hash string,
+	id, hash, ct string,
 	size int64,
 ) error {
 	query := `
-		INSERT INTO metadata (id, hash, size_bytes)
-		VALUES ($1, $2, $3)
+		INSERT INTO metadata (id, hash, content_type, size_bytes)
+		VALUES ($1, $2, $3, $4)
 	`
-	_, err := d.pool.Exec(ctx, query, id, hash, size)
+	_, err := d.pool.Exec(ctx, query, id, hash, ct, size)
 	return err
 }
 
@@ -36,11 +36,14 @@ func (d *DB) GetMetadata(
 	ctx context.Context,
 	key string,
 ) (*model.Metadata, error) {
-	query := "SELECT id, hash, size_bytes FROM metadata WHERE id = $1"
+	query := `
+		SELECT id, hash, content_type, size_bytes
+		FROM metadata WHERE id = $1
+	`
 	var m model.Metadata
 
 	err := d.pool.QueryRow(ctx, query, key).Scan(
-		&m.Id, &m.Hash, &m.SizeBytes,
+		&m.Id, &m.Hash, &m.ContentType, &m.SizeBytes,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
