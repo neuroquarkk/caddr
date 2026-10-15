@@ -10,16 +10,15 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (d *DB) CreateMetadata(
-	ctx context.Context,
-	id, hash, ct string,
-	size int64,
-) error {
+func (d *DB) CreateMetadata(ctx context.Context, m *model.Metadata) error {
 	query := `
 		INSERT INTO metadata (id, hash, content_type, size_bytes)
 		VALUES ($1, $2, $3, $4)
 	`
-	_, err := d.pool.Exec(ctx, query, id, hash, ct, size)
+	_, err := d.pool.Exec(
+		ctx, query,
+		m.Id, m.Hash, m.ContentType, m.SizeBytes,
+	)
 	return err
 }
 

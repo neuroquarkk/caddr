@@ -8,15 +8,15 @@ import (
 )
 
 type BlobStore interface {
-	Upload(context.Context, string, io.Reader) error
-	Download(context.Context, string) (io.Reader, error)
-	Delete(context.Context, string) error
-	Exists(context.Context, string) (bool, error)
+	Upload(ctx context.Context, key string, r io.Reader) error
+	Download(ctx context.Context, key string) (io.Reader, error)
+	Delete(ctx context.Context, key string) error
+	Exists(ctx context.Context, key string) (bool, error)
 }
 
 type DBStore interface {
-	CreateMetadata(context.Context, string, string, string, int64) error
-	DeleteMetadata(context.Context, string) error
-	GetMetadata(context.Context, string) (*model.Metadata, error)
-	ExistsMetadata(context.Context, string) (bool, error)
+	CreateMetadata(ctx context.Context, m *model.Metadata) error
+	DeleteMetadata(ctx context.Context, id string) error
+	GetMetadata(ctx context.Context, id string) (*model.Metadata, error)
+	ExistsMetadata(ctx context.Context, id string) (bool, error)
 }

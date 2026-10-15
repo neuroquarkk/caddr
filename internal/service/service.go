@@ -11,6 +11,7 @@ import (
 
 	pb "caddr/gen/go"
 	"caddr/internal/errs"
+	"caddr/internal/model"
 
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
@@ -114,7 +115,12 @@ func (s *Service) Upload(
 	}
 
 	hash := hex.EncodeToString(h.Sum(nil))
-	if err := s.db.CreateMetadata(ctx, key, hash, ct, total); err != nil {
+	if err := s.db.CreateMetadata(ctx, &model.Metadata{
+		Id:          key,
+		Hash:        hash,
+		ContentType: ct,
+		SizeBytes:   total,
+	}); err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
 	}
