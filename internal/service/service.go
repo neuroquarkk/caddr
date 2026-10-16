@@ -115,14 +115,19 @@ func (s *Service) Upload(
 	}
 
 	hash := hex.EncodeToString(h.Sum(nil))
-	if err := s.db.CreateMetadata(ctx, &model.Metadata{
+
+	created, err := s.db.CreateMetadata(ctx, &model.Metadata{
 		Id:          key,
 		Hash:        hash,
 		ContentType: ct,
 		SizeBytes:   total,
-	}); err != nil {
+	})
+	if err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
+	}
+	if !created {
+		return status.Error(codes.AlreadyExists, "file already exists")
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{

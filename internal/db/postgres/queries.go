@@ -10,16 +10,23 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (d *DB) CreateMetadata(ctx context.Context, m *model.Metadata) error {
+func (d *DB) CreateMetadata(
+	ctx context.Context,
+	m *model.Metadata,
+) (bool, error) {
 	query := `
 		INSERT INTO metadata (id, hash, content_type, size_bytes)
 		VALUES ($1, $2, $3, $4)
+		ON CONFLICT (hash) DO NOTHING
 	`
-	_, err := d.pool.Exec(
+	tag, err := d.pool.Exec(
 		ctx, query,
 		m.Id, m.Hash, m.ContentType, m.SizeBytes,
 	)
-	return err
+	if tag.RowsAffected() == 0 {
+		return false, err
+	}
+	return true, err
 }
 
 func (d *DB) DeleteMetadata(
