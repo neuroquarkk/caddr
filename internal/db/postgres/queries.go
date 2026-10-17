@@ -14,19 +14,31 @@ func (d *DB) CreateMetadata(
 	ctx context.Context,
 	m *model.Metadata,
 ) (bool, error) {
-	query := `
-		INSERT INTO metadata (id, hash, content_type, size_bytes)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (hash) DO NOTHING
-	`
-	tag, err := d.pool.Exec(
-		ctx, query,
-		m.Id, m.Hash, m.ContentType, m.SizeBytes,
-	)
-	if tag.RowsAffected() == 0 {
+	tx, err := d.pool.Begin(ctx)
+	if err != nil {
 		return false, err
 	}
-	return true, err
+	defer tx.Rollback(ctx)
+
+	var created bool
+	err = tx.QueryRow(ctx, `
+		INSERT INTO blobs (hash, size_bytes, ref_count)
+		VALUES ($1, $2, 1)
+		ON CONFLICT (hash) DO UPDATE SET ref_count = blobs.ref_count + 1
+		RETURNING (xmax = 0)
+	`, m.Hash, m.SizeBytes).Scan(&created)
+	if err != nil {
+		return false, err
+	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO metadata (id, hash, content_type)
+		VALUES ($1, $2, $3)
+	`, m.Id, m.Hash, m.ContentType); err != nil {
+		return false, err
+	}
+
+	return created, tx.Commit(ctx)
 }
 
 func (d *DB) DeleteMetadata(
@@ -43,8 +55,10 @@ func (d *DB) GetMetadata(
 	key string,
 ) (*model.Metadata, error) {
 	query := `
-		SELECT id, hash, content_type, size_bytes
-		FROM metadata WHERE id = $1
+		SELECT m.id, m.hash, m.content_type, b.size_bytes
+		FROM metadata m
+		JOIN blobs b ON b.hash = m.hash
+		WHERE m.id = $1
 	`
 	var m model.Metadata
 

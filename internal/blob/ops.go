@@ -47,6 +47,14 @@ func (b *Blob) Promote(
 	return nil
 }
 
+func (b *Blob) Discard(ctx context.Context, id string) error {
+	_, err := b.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: b.bucket,
+		Key:    aws.String(tmpKey(id)),
+	})
+	return err
+}
+
 func (b *Blob) Download(
 	ctx context.Context,
 	hash string,

@@ -13,6 +13,7 @@ type BlobStore interface {
 	Delete(ctx context.Context, key string) error
 	Exists(ctx context.Context, key string) (bool, error)
 	Promote(ctx context.Context, src, dst string) error
+	Discard(ctx context.Context, id string) error
 }
 
 type DBStore interface {

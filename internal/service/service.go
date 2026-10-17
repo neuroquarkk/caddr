@@ -132,8 +132,8 @@ func (s *Service) Upload(
 			log.Printf("failed to promote: %v\n", err)
 			return status.Error(codes.Internal, "upload failed")
 		}
-	} else {
-		return status.Error(codes.AlreadyExists, "upload failed")
+	} else if err := s.blob.Discard(ctx, key); err != nil {
+		log.Printf("discard tmp failed: %v\n", err)
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{
