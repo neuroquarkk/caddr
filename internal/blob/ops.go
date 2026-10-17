@@ -3,6 +3,7 @@ package blob
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 
 	"caddr/internal/errs"
@@ -20,19 +21,39 @@ func (b *Blob) Upload(
 ) error {
 	_, err := b.mngr.UploadObject(ctx, &transfermanager.UploadObjectInput{
 		Bucket: b.bucket,
-		Key:    aws.String(key),
+		Key:    aws.String(tmpKey(key)),
 		Body:   r,
 	})
 	return err
 }
 
+func (b *Blob) Promote(
+	ctx context.Context,
+	src, dst string,
+) error {
+	_, err := b.client.RenameObject(ctx, &s3.RenameObjectInput{
+		Bucket:       b.bucket,
+		Key:          aws.String(dataKey(dst)),
+		RenameSource: aws.String(tmpKey(src)),
+	})
+	if err != nil {
+		return err
+	}
+
+	b.client.DeleteObject(ctx, &s3.DeleteObjectInput{
+		Bucket: b.bucket,
+		Key:    aws.String(tmpKey(src)),
+	})
+	return nil
+}
+
 func (b *Blob) Download(
 	ctx context.Context,
-	key string,
+	hash string,
 ) (io.Reader, error) {
 	out, err := b.mngr.GetObject(ctx, &transfermanager.GetObjectInput{
 		Bucket: b.bucket,
-		Key:    aws.String(key),
+		Key:    aws.String(dataKey(hash)),
 	})
 	if err != nil {
 		var nf *types.NotFound
@@ -65,4 +86,12 @@ func (b *Blob) Exists(ctx context.Context, key string) (bool, error) {
 		return false, err
 	}
 	return true, nil
+}
+
+func tmpKey(id string) string {
+	return fmt.Sprintf("tmp/%s", id)
+}
+
+func dataKey(id string) string {
+	return fmt.Sprintf("data/%s", id)
 }

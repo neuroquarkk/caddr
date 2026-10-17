@@ -9,9 +9,10 @@ import (
 
 type BlobStore interface {
 	Upload(ctx context.Context, key string, r io.Reader) error
-	Download(ctx context.Context, key string) (io.Reader, error)
+	Download(ctx context.Context, hash string) (io.Reader, error)
 	Delete(ctx context.Context, key string) error
 	Exists(ctx context.Context, key string) (bool, error)
+	Promote(ctx context.Context, src, dst string) error
 }
 
 type DBStore interface {

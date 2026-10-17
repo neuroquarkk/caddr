@@ -126,8 +126,14 @@ func (s *Service) Upload(
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
 	}
-	if !created {
-		return status.Error(codes.AlreadyExists, "file already exists")
+
+	if created {
+		if err := s.blob.Promote(ctx, key, hash); err != nil {
+			log.Printf("failed to promote: %v\n", err)
+			return status.Error(codes.Internal, "upload failed")
+		}
+	} else {
+		return status.Error(codes.AlreadyExists, "upload failed")
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{
@@ -161,7 +167,7 @@ func (s *Service) Download(
 		return err
 	}
 
-	data, err := s.blob.Download(ctx, key)
+	data, err := s.blob.Download(ctx, md.Hash)
 	if err != nil {
 		if errors.Is(err, errs.ErrObjectNotFound) {
 			return status.Error(codes.NotFound, err.Error())
