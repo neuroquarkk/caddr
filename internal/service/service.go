@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"uuid"
@@ -115,24 +116,30 @@ func (s *Service) Upload(
 
 	hash := hex.EncodeToString(h.Sum(nil))
 
-	created, err := s.db.CreateMetadata(ctx, &model.Metadata{
+	md := &model.Metadata{
 		Id:          key,
 		Hash:        hash,
 		ContentType: ct,
 		SizeBytes:   total,
-	})
+	}
+
+	promte := func(ctx context.Context) error {
+		if err := s.blob.Promote(ctx, key, hash); err != nil {
+			return fmt.Errorf("promote: %w", err)
+		}
+		return nil
+	}
+
+	created, err := s.db.CreateMetadata(ctx, md, promte)
 	if err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
 	}
 
-	if created {
-		if err := s.blob.Promote(ctx, key, hash); err != nil {
-			log.Printf("failed to promote: %v\n", err)
-			return status.Error(codes.Internal, "upload failed")
+	if !created {
+		if err := s.blob.Discard(ctx, key); err != nil {
+			log.Printf("discard tmp failed: %v\n", err)
 		}
-	} else if err := s.blob.Discard(ctx, key); err != nil {
-		log.Printf("discard tmp failed: %v\n", err)
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{

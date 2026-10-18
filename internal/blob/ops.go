@@ -81,21 +81,6 @@ func (b *Blob) Delete(ctx context.Context, hash string) error {
 	return err
 }
 
-func (b *Blob) Exists(ctx context.Context, key string) (bool, error) {
-	_, err := b.client.HeadObject(ctx, &s3.HeadObjectInput{
-		Bucket: b.bucket,
-		Key:    aws.String(key),
-	})
-	if err != nil {
-		var nf *types.NotFound
-		if errors.As(err, &nf) {
-			return false, nil
-		}
-		return false, err
-	}
-	return true, nil
-}
-
 func tmpKey(id string) string {
 	return fmt.Sprintf("tmp/%s", id)
 }

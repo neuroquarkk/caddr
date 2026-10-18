@@ -13,6 +13,7 @@ import (
 func (d *DB) CreateMetadata(
 	ctx context.Context,
 	m *model.Metadata,
+	promote func(ctx context.Context) error,
 ) (bool, error) {
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
@@ -37,6 +38,12 @@ func (d *DB) CreateMetadata(
 		VALUES ($1, $2, $3)
 	`, m.Id, m.Hash, m.ContentType); err != nil {
 		return false, err
+	}
+
+	if created {
+		if err := promote(ctx); err != nil {
+			return false, err
+		}
 	}
 
 	return created, tx.Commit(ctx)
