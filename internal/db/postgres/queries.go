@@ -45,9 +45,30 @@ func (d *DB) DeleteMetadata(
 	ctx context.Context,
 	id string,
 ) error {
-	query := "DELETE FROM metadata WHERE id = $1"
-	_, err := d.pool.Exec(ctx, query, id)
-	return err
+	tx, err := d.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	var hash string
+	err = tx.QueryRow(ctx,
+		`DELETE FROM metadata WHERE id = $1 RETURNING hash`, id,
+	).Scan(&hash)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errs.ErrObjectNotFound
+		}
+		return err
+	}
+
+	if _, err := tx.Exec(ctx,
+		`UPDATE blobs SET ref_count = ref_count - 1 WHERE hash = $1`, hash,
+	); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
 }
 
 func (d *DB) GetMetadata(

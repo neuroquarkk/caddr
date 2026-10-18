@@ -13,7 +13,6 @@ import (
 	"caddr/internal/errs"
 	"caddr/internal/model"
 
-	"golang.org/x/sync/errgroup"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -206,25 +205,11 @@ func (s *Service) Delete(
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	var g errgroup.Group
-
-	g.Go(func() error {
-		if err := s.blob.Delete(ctx, key); err != nil {
-			log.Printf("delete failed: %v\n", err)
-			return err
+	if err := s.db.DeleteMetadata(ctx, key); err != nil {
+		if errors.Is(err, errs.ErrObjectNotFound) {
+			return nil, status.Error(codes.NotFound, "object not found")
 		}
-		return nil
-	})
-
-	g.Go(func() error {
-		if err := s.db.DeleteMetadata(ctx, key); err != nil {
-			log.Printf("failed to delete metadata: %v\n", err)
-			return err
-		}
-		return nil
-	})
-
-	if err := g.Wait(); err != nil {
+		log.Printf("delete metadata failed: %v\n", err)
 		return nil, status.Error(codes.Internal, "delete failed")
 	}
 
