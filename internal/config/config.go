@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"os"
+	"time"
+)
 
 type BlobConfig struct {
 	Endpoint string
@@ -11,6 +14,8 @@ type BlobConfig struct {
 
 type Config struct {
 	POSTGRES_URL string
+	GC_INTERVAL  time.Duration
+	GRACE        time.Duration
 }
 
 func LoadConfig() *Config {
@@ -19,6 +24,8 @@ func LoadConfig() *Config {
 			"POSTGRES_URL",
 			"postgres://postgres:postgres@localhost:5432/caddr_db",
 		),
+		GC_INTERVAL: 5 * time.Minute,
+		GRACE:       30 * time.Minute,
 	}
 }
 

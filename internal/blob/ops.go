@@ -73,10 +73,10 @@ func (b *Blob) Download(
 	return out.Body, nil
 }
 
-func (b *Blob) Delete(ctx context.Context, key string) error {
+func (b *Blob) Delete(ctx context.Context, hash string) error {
 	_, err := b.client.DeleteObject(ctx, &s3.DeleteObjectInput{
 		Bucket: b.bucket,
-		Key:    aws.String(key),
+		Key:    aws.String(dataKey(hash)),
 	})
 	return err
 }

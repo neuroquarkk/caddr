@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS blobs (
     hash CHAR(64) PRIMARY KEY,
     size_bytes BIGINT NOT NULL,
     ref_count BIGINT NOT NULL DEFAULT 0 CHECK (ref_count >= 0),
+    unref_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

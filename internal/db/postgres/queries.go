@@ -24,7 +24,8 @@ func (d *DB) CreateMetadata(
 	err = tx.QueryRow(ctx, `
 		INSERT INTO blobs (hash, size_bytes, ref_count)
 		VALUES ($1, $2, 1)
-		ON CONFLICT (hash) DO UPDATE SET ref_count = blobs.ref_count + 1
+		ON CONFLICT (hash) DO UPDATE
+			SET ref_count = blobs.ref_count + 1, unref_at = NULL
 		RETURNING (xmax = 0)
 	`, m.Hash, m.SizeBytes).Scan(&created)
 	if err != nil {
@@ -62,9 +63,16 @@ func (d *DB) DeleteMetadata(
 		return err
 	}
 
-	if _, err := tx.Exec(ctx,
-		`UPDATE blobs SET ref_count = ref_count - 1 WHERE hash = $1`, hash,
-	); err != nil {
+	if _, err := tx.Exec(ctx, `
+		UPDATE blobs
+		SET
+			ref_count = ref_count - 1,
+			unref_at = CASE
+				WHEN ref_count - 1 = 0 THEN NOW()
+				ELSE unref_at
+			END
+		WHERE hash = $1
+	`, hash); err != nil {
 		return err
 	}
 

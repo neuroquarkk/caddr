@@ -50,6 +50,7 @@ func main() {
 	)
 
 	svc := service.New(b, p)
+	go svc.RunGC(ctx, cfg.GC_INTERVAL, cfg.GRACE)
 	pb.RegisterCaddrServiceServer(srv, svc)
 
 	reflection.Register(srv)
