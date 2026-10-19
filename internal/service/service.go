@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"time"
 	"uuid"
 
 	pb "caddr/gen/go"
@@ -59,6 +60,17 @@ func (s *Service) Upload(
 	if err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
+
+	defer func() {
+		dCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			10*time.Second,
+		)
+		defer cancel()
+		if err := s.blob.Discard(dCtx, key); err != nil {
+			log.Printf("discard tmp failed: %v\n", err)
+		}
+	}()
 
 	pr, pw := io.Pipe()
 	errCh := make(chan error, 1)
@@ -123,23 +135,17 @@ func (s *Service) Upload(
 		SizeBytes:   total,
 	}
 
-	promte := func(ctx context.Context) error {
+	promote := func(ctx context.Context) error {
 		if err := s.blob.Promote(ctx, key, hash); err != nil {
 			return fmt.Errorf("promote: %w", err)
 		}
 		return nil
 	}
 
-	created, err := s.db.CreateMetadata(ctx, md, promte)
+	err = s.db.CreateMetadata(ctx, md, promote)
 	if err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
-	}
-
-	if !created {
-		if err := s.blob.Discard(ctx, key); err != nil {
-			log.Printf("discard tmp failed: %v\n", err)
-		}
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{

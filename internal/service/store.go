@@ -25,7 +25,7 @@ type DBStore interface {
 		ctx context.Context,
 		m *model.Metadata,
 		promote func(ctx context.Context) error,
-	) (bool, error)
+	) error
 
 	ReapOne(
 		ctx context.Context,

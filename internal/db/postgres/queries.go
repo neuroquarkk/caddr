@@ -14,10 +14,10 @@ func (d *DB) CreateMetadata(
 	ctx context.Context,
 	m *model.Metadata,
 	promote func(ctx context.Context) error,
-) (bool, error) {
+) error {
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
-		return false, err
+		return err
 	}
 	defer tx.Rollback(ctx)
 
@@ -30,23 +30,23 @@ func (d *DB) CreateMetadata(
 		RETURNING (xmax = 0)
 	`, m.Hash, m.SizeBytes).Scan(&created)
 	if err != nil {
-		return false, err
+		return err
 	}
 
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO metadata (id, hash, content_type)
 		VALUES ($1, $2, $3)
 	`, m.Id, m.Hash, m.ContentType); err != nil {
-		return false, err
+		return err
 	}
 
 	if created {
 		if err := promote(ctx); err != nil {
-			return false, err
+			return err
 		}
 	}
 
-	return created, tx.Commit(ctx)
+	return tx.Commit(ctx)
 }
 
 func (d *DB) DeleteMetadata(

@@ -36,15 +36,7 @@ func (b *Blob) Promote(
 		Key:          aws.String(dataKey(dst)),
 		RenameSource: aws.String(tmpKey(src)),
 	})
-	if err != nil {
-		return err
-	}
-
-	b.client.DeleteObject(ctx, &s3.DeleteObjectInput{
-		Bucket: b.bucket,
-		Key:    aws.String(tmpKey(src)),
-	})
-	return nil
+	return err
 }
 
 func (b *Blob) Discard(ctx context.Context, id string) error {
