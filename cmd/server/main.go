@@ -8,7 +8,6 @@ import (
 	"syscall"
 	"time"
 
-	pb "caddr/gen/go"
 	"caddr/internal/blob"
 	"caddr/internal/config"
 	"caddr/internal/db/postgres"
@@ -49,10 +48,7 @@ func main() {
 		grpc.ChainStreamInterceptor(interceptor.StreamLoggingInterceptor),
 	)
 
-	svc := service.New(b, p)
-	go svc.RunGC(ctx, cfg.GC_INTERVAL, cfg.GRACE)
-	pb.RegisterCaddrServiceServer(srv, svc)
-
+	service.Register(ctx, srv, cfg, b, p)
 	reflection.Register(srv)
 	go func() {
 		log.Printf("starting service: %v\n", lis.Addr())

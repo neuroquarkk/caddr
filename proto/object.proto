@@ -56,7 +56,7 @@ message GetMetadataResponse {
   string content_type = 4;
 }
 
-service CaddrService {
+service ObjectService {
   rpc Ping(PingRequest) returns (PingResponse);
   rpc Upload(stream UploadRequest) returns (UploadResponse);
   rpc Download(DownloadRequest) returns (stream DownloadResponse);

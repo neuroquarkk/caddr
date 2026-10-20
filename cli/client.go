@@ -14,11 +14,11 @@ import (
 )
 
 type client struct {
-	client pb.CaddrServiceClient
+	client pb.ObjectServiceClient
 }
 
 func newClient(conn *grpc.ClientConn) *client {
-	return &client{client: pb.NewCaddrServiceClient(conn)}
+	return &client{client: pb.NewObjectServiceClient(conn)}
 }
 
 func (c *client) ping(ctx context.Context) error {
