@@ -12,3 +12,8 @@ CREATE TABLE IF NOT EXISTS metadata (
     content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS refs (
+    name TEXT PRIMARY KEY,
+    target UUID NOT NULL REFERENCES metadata(id),
+);

@@ -2,11 +2,9 @@ syntax = "proto3";
 
 package caddr;
 
-option go_package = "./";
+import "common.proto";
 
-message PingRequest {
-  // empty for now
-}
+option go_package = "./";
 
 message UploadRequest {
   bytes chunk = 1;
@@ -27,10 +25,6 @@ message ExistsRequest {
 
 message GetMetadataRequest {
   string key = 1;
-}
-
-message PingResponse {
-  string message = 1;
 }
 
 message UploadResponse {

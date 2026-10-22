@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package caddr;
+
+import "common.proto";
+
+option go_package = "./";
+
+service RefService {
+  rpc Ping(PingRequest) returns (PingResponse);
+}

@@ -3,6 +3,7 @@ package service
 import (
 	"caddr/internal/config"
 	"caddr/internal/service/object"
+	"caddr/internal/service/ref"
 	"context"
 
 	pb "caddr/gen/go"
@@ -12,6 +13,7 @@ import (
 
 type Store interface {
 	object.DBStore
+	ref.DBStore
 }
 
 func Register(
@@ -24,4 +26,7 @@ func Register(
 	obj := object.New(b, s)
 	go obj.RunGC(ctx, cfg.GC_INTERVAL, cfg.GRACE)
 	pb.RegisterObjectServiceServer(srv, obj)
+
+	r := ref.New(s)
+	pb.RegisterRefServiceServer(srv, r)
 }
