@@ -1,3 +1,7 @@
 package ref
 
-type DBStore interface{}
+import "context"
+
+type DBStore interface{
+	CreateRef(ctx context.Context, name, objectId string) error
+}

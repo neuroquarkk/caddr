@@ -9,6 +9,7 @@ import (
 	"caddr/internal/model"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (d *DB) CreateMetadata(
@@ -65,6 +66,11 @@ func (d *DB) DeleteMetadata(
 		`DELETE FROM metadata WHERE id = $1 RETURNING hash`, id,
 	).Scan(&hash)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23503" {
+			return errs.ErrInUse
+		}
+
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errs.ErrObjectNotFound
 		}

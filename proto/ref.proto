@@ -6,6 +6,16 @@ import "common.proto";
 
 option go_package = "./";
 
+message CreateRefRequest {
+  string name = 1;
+  string object_id = 2;
+}
+
+message CreateRefResponse {
+  // empty for now
+}
+
 service RefService {
   rpc Ping(PingRequest) returns (PingResponse);
+  rpc CreateRef(CreateRefRequest) returns (CreateRefResponse);
 }

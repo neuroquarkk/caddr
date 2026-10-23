@@ -219,11 +219,23 @@ func (s *Service) Delete(
 	}
 
 	if err := s.db.DeleteMetadata(ctx, key); err != nil {
-		if errors.Is(err, errs.ErrObjectNotFound) {
-			return nil, status.Error(codes.NotFound, "object not found")
+		var (
+			code    codes.Code
+			message string
+		)
+		switch {
+		case errors.Is(err, errs.ErrObjectNotFound):
+			code = codes.NotFound
+			message = err.Error()
+		case errors.Is(err, errs.ErrInUse):
+			code = codes.FailedPrecondition
+			message = err.Error()
+		default:
+			log.Printf("delete metadata failed: %v\n", err)
+			code = codes.Internal
+			message = "delete metadata failed"
 		}
-		log.Printf("delete metadata failed: %v\n", err)
-		return nil, status.Error(codes.Internal, "delete failed")
+		return nil, status.Error(code, message)
 	}
 
 	return &pb.DeleteResponse{}, nil
