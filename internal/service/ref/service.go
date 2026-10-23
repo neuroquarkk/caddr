@@ -62,3 +62,66 @@ func (s *Service) CreateRef(
 
 	return &pb.CreateRefResponse{}, nil
 }
+
+func (s *Service) UpdateRef(
+	ctx context.Context,
+	req *pb.UpdateRefRequest,
+) (*pb.UpdateRefResponse, error) {
+	if err := validateRefName(req.Name); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	if err := validateKey(req.ObjectId); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	err := s.db.UpdateRef(ctx, req.Name, req.ObjectId)
+	if err != nil {
+		if errors.Is(err, errs.ErrObjectNotFound) ||
+			errors.Is(err, errs.ErrRefNotFound) {
+			return nil, status.Error(codes.NotFound, err.Error())
+		}
+		log.Printf("failed to update ref: %v\n", err)
+		return nil, status.Error(codes.Internal, "failed to update ref")
+	}
+
+	return &pb.UpdateRefResponse{}, nil
+}
+
+func (s *Service) GetRef(
+	ctx context.Context,
+	req *pb.GetRefRequest,
+) (*pb.GetRefResponse, error) {
+	if err := validateRefName(req.Name); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	r, err := s.db.GetRef(ctx, req.Name)
+	if err != nil {
+		if errors.Is(err, errs.ErrRefNotFound) {
+			return nil, status.Error(codes.NotFound, "ref not found")
+		}
+		log.Printf("failed to get ref: %v\n", err)
+		return nil, status.Error(codes.Internal, "failed to get ref")
+	}
+
+	return &pb.GetRefResponse{
+		Name:     r.Name,
+		ObjectId: r.Target,
+	}, nil
+}
+
+func (s *Service) DeleteRef(
+	ctx context.Context,
+	req *pb.DeleteRefRequest,
+) (*pb.DeleteRefResponse, error) {
+	if err := validateRefName(req.Name); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	if err := s.db.DeleteRef(ctx, req.Name); err != nil {
+		log.Printf("failed to delete ref: %v\n", err)
+		return nil, status.Error(codes.Internal, "failed to delete ref")
+	}
+
+	return &pb.DeleteRefResponse{}, nil
+}

@@ -6,3 +6,8 @@ type Metadata struct {
 	SizeBytes   int64
 	ContentType string
 }
+
+type Ref struct {
+	Name   string
+	Target string
+}
