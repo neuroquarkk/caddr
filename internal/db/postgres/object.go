@@ -23,14 +23,14 @@ func (d *DB) CreateMetadata(
 	}
 	defer tx.Rollback(ctx)
 
-	var created bool
+	var count int
 	err = tx.QueryRow(ctx, `
 		INSERT INTO blobs (hash, size_bytes, ref_count)
 		VALUES ($1, $2, 1)
 		ON CONFLICT (hash) DO UPDATE
 			SET ref_count = blobs.ref_count + 1, unref_at = NULL
-		RETURNING (xmax = 0)
-	`, m.Hash, m.SizeBytes).Scan(&created)
+		RETURNING ref_count
+	`, m.Hash, m.SizeBytes).Scan(&count)
 	if err != nil {
 		return err
 	}
@@ -42,7 +42,7 @@ func (d *DB) CreateMetadata(
 		return err
 	}
 
-	if created {
+	if count == 1 {
 		if err := promote(ctx); err != nil {
 			return err
 		}
