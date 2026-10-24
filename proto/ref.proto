@@ -6,6 +6,11 @@ import "common.proto";
 
 option go_package = "./";
 
+message Ref {
+  string name = 1;
+  string object_id = 2;
+}
+
 message CreateRefRequest {
   string name = 1;
   string object_id = 2;
@@ -22,6 +27,10 @@ message GetRefRequest {
 
 message DeleteRefRequest {
   string name = 1;
+}
+
+message ListRefsRequest {
+  // empty for now
 }
 
 message CreateRefResponse {
@@ -41,10 +50,15 @@ message DeleteRefResponse {
   // empty for now
 }
 
+message ListRefsResponse {
+  repeated Ref refs = 1;
+}
+
 service RefService {
   rpc Ping(PingRequest) returns (PingResponse);
   rpc CreateRef(CreateRefRequest) returns (CreateRefResponse);
   rpc UpdateRef(UpdateRefRequest) returns (UpdateRefResponse);
   rpc GetRef(GetRefRequest) returns (GetRefResponse);
   rpc DeleteRef(DeleteRefRequest) returns (DeleteRefResponse);
+  rpc ListRefs(ListRefsRequest) returns (ListRefsResponse);
 }

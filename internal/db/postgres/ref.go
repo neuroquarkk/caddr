@@ -1,10 +1,11 @@
 package postgres
 
 import (
-	"caddr/internal/errs"
-	"caddr/internal/model"
 	"context"
 	"errors"
+
+	"caddr/internal/errs"
+	"caddr/internal/model"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -77,4 +78,31 @@ func (d *DB) DeleteRef(ctx context.Context, name string) error {
 		DELETE FROM refs WHERE name = $1
 	`, name)
 	return err
+}
+
+func (d *DB) ListRef(
+	ctx context.Context,
+) ([]model.Ref, error) {
+	rows, err := d.pool.Query(ctx, `
+		SELECT name, target FROM refs ORDER BY name
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	refs := make([]model.Ref, 0)
+	for rows.Next() {
+		var r model.Ref
+		if err := rows.Scan(&r.Name, &r.Target); err != nil {
+			return nil, err
+		}
+		refs = append(refs, r)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return refs, nil
 }

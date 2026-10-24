@@ -125,3 +125,26 @@ func (s *Service) DeleteRef(
 
 	return &pb.DeleteRefResponse{}, nil
 }
+
+func (s *Service) ListRefs(
+	ctx context.Context,
+	req *pb.ListRefRequest,
+) (*pb.ListRefResponse, error) {
+	refs, err := s.db.ListRef(ctx)
+	if err != nil {
+		log.Printf("failed to list refs: %v\n", err)
+		return nil, status.Error(codes.Internal, "failed to list refs")
+	}
+
+	out := make([]*pb.Ref, 0, len(refs))
+	for _, r := range refs {
+		out = append(out, &pb.Ref{
+			Name:     r.Name,
+			ObjectId: r.Target,
+		})
+	}
+
+	return &pb.ListRefResponse{
+		Refs: out,
+	}, nil
+}
