@@ -24,7 +24,7 @@ func Register(
 	s Store,
 ) {
 	obj := object.New(b, s)
-	go obj.RunGC(ctx, cfg.GC_INTERVAL, cfg.GRACE)
+	go obj.RunGC(ctx, cfg.GC_INTERVAL, cfg.GC_GRACE)
 	pb.RegisterObjectServiceServer(srv, obj)
 
 	r := ref.New(s)

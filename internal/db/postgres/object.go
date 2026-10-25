@@ -170,3 +170,35 @@ func (d *DB) ReapOne(
 
 	return true, tx.Commit(ctx)
 }
+
+func (d *DB) ClaimMetadata(
+	ctx context.Context,
+	m *model.Metadata,
+) error {
+	tx, err := d.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+
+	tag, err := tx.Exec(ctx, `
+		UPDATE blobs SET ref_count = ref_count + 1
+		WHERE hash = $1 AND ref_count > 0
+	`, m.Hash)
+	if err != nil {
+		return err
+	}
+
+	if tag.RowsAffected() == 0 {
+		return errs.ErrObjectNotFound
+	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO metadata (id, hash, content_type)
+		VALUES ($1, $2, $3)
+		`, m.Id, m.Hash, m.ContentType); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
+}

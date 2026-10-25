@@ -27,6 +27,11 @@ message GetMetadataRequest {
   string key = 1;
 }
 
+message ClaimRequest {
+  string hash = 1;
+  string content_type = 2;
+}
+
 message UploadResponse {
   string key = 1;
 }
@@ -50,6 +55,10 @@ message GetMetadataResponse {
   string content_type = 4;
 }
 
+message ClaimResponse {
+  string key = 1;
+}
+
 service ObjectService {
   rpc Ping(PingRequest) returns (PingResponse);
   rpc Upload(stream UploadRequest) returns (UploadResponse);
@@ -57,4 +66,5 @@ service ObjectService {
   rpc Delete(DeleteRequest) returns (DeleteResponse);
   rpc Exists(ExistsRequest) returns (ExistsResponse);
   rpc GetMetadata(GetMetadataRequest) returns (GetMetadataResponse);
+  rpc Claim(ClaimRequest) returns (ClaimResponse);
 }

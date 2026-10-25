@@ -23,14 +23,17 @@ func main() {
 		syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	blobCfg := config.LoadBlobConfig()
-	b, err := blob.New(ctx, blobCfg)
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("failed to load config: %v\n", err)
+	}
+
+	b, err := blob.New(ctx, &cfg.Blob)
 	if err != nil {
 		log.Fatalf("blob connection failed: %v\n", err)
 	}
 	log.Println("blob connected successfully")
 
-	cfg := config.LoadConfig()
 	p, err := postgres.New(ctx, cfg.POSTGRES_URL)
 	if err != nil {
 		log.Fatalf("database connection failed: %v\n", err)

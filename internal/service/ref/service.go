@@ -128,8 +128,8 @@ func (s *Service) DeleteRef(
 
 func (s *Service) ListRefs(
 	ctx context.Context,
-	req *pb.ListRefRequest,
-) (*pb.ListRefResponse, error) {
+	req *pb.ListRefsRequest,
+) (*pb.ListRefsResponse, error) {
 	refs, err := s.db.ListRef(ctx)
 	if err != nil {
 		log.Printf("failed to list refs: %v\n", err)
@@ -144,7 +144,7 @@ func (s *Service) ListRefs(
 		})
 	}
 
-	return &pb.ListRefResponse{
+	return &pb.ListRefsResponse{
 		Refs: out,
 	}, nil
 }

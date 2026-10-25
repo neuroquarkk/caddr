@@ -20,6 +20,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+const defaultCt = "application/octet-stream"
+
 type Service struct {
 	pb.UnimplementedObjectServiceServer
 	blob          BlobStore
@@ -285,4 +287,37 @@ func (s *Service) GetMetadata(
 		Hash:        data.Hash,
 		ContentType: data.ContentType,
 	}, nil
+}
+
+func (s *Service) Claim(
+	ctx context.Context,
+	req *pb.ClaimRequest,
+) (*pb.ClaimResponse, error) {
+	if err := validateHash(req.Hash); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	ct := defaultCt
+	if req.ContentType != "" {
+		var err error
+		if ct, err = normalizeContentType(req.ContentType); err != nil {
+			return nil, status.Error(codes.InvalidArgument, err.Error())
+		}
+	}
+
+	key := uuid.New().String()
+	err := s.db.ClaimMetadata(ctx, &model.Metadata{
+		Id:          key,
+		ContentType: ct,
+		Hash:        req.Hash,
+	})
+	if err != nil {
+		if errors.Is(err, errs.ErrObjectNotFound) {
+			return nil, status.Error(codes.NotFound, "content not found")
+		}
+		log.Printf("claim failed: %v\n", err)
+		return nil, status.Error(codes.Internal, "claim failed")
+	}
+
+	return &pb.ClaimResponse{Key: key}, nil
 }

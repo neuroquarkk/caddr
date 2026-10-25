@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS blobs (
 CREATE TABLE IF NOT EXISTS metadata (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     hash CHAR(64) NOT NULL REFERENCES blobs(hash),
-    content_type TEXT NOT NULL DEFAULT 'application/octet-stream',
+    content_type TEXT NOT NULL DEFAULT 'application/octet-stream'
+        CHECK (content_type <> ''),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

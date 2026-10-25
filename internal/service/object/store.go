@@ -32,4 +32,6 @@ type DBStore interface {
 		grace time.Duration,
 		remove func(ctx context.Context, hash string) error,
 	) (bool, error)
+
+	ClaimMetadata(ctx context.Context, m *model.Metadata) error
 }
