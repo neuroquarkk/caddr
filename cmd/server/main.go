@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
+	"net/http"
 	"os/signal"
 	"syscall"
 	"time"
@@ -12,8 +14,10 @@ import (
 	"caddr/internal/config"
 	"caddr/internal/db/postgres"
 	"caddr/internal/interceptor"
+	"caddr/internal/metric"
 	"caddr/internal/service"
 
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
@@ -47,8 +51,14 @@ func main() {
 	}
 
 	srv := grpc.NewServer(
-		grpc.ChainUnaryInterceptor(interceptor.UnaryLoggingInterceptor),
-		grpc.ChainStreamInterceptor(interceptor.StreamLoggingInterceptor),
+		grpc.ChainUnaryInterceptor(
+			interceptor.UnaryMetricInterceptor,
+			interceptor.UnaryLoggingInterceptor,
+		),
+		grpc.ChainStreamInterceptor(
+			interceptor.StreamingMetricInterceptor,
+			interceptor.StreamLoggingInterceptor,
+		),
 	)
 
 	service.Register(ctx, srv, cfg, b, p)
@@ -58,6 +68,31 @@ func main() {
 		if err := srv.Serve(lis); err != nil {
 			log.Printf("failed to serve: %v\n", err)
 			cancel()
+		}
+	}()
+
+	mux := http.NewServeMux()
+	metricHdl := metric.New()
+
+	mux.Handle(
+		"/metrics",
+		promhttp.HandlerFor(metricHdl, promhttp.HandlerOpts{}),
+	)
+
+	httpSrv := &http.Server{
+		Addr:    ":2626",
+		Handler: mux,
+	}
+	go func() {
+		log.Printf("starting internal HTTP server %s\n", httpSrv.Addr)
+		if err := httpSrv.ListenAndServe(); err != nil {
+			if !errors.Is(err, http.ErrServerClosed) {
+				log.Printf(
+					"failed to start internal HTTP server: %v\n",
+					err,
+				)
+				cancel()
+			}
 		}
 	}()
 
@@ -74,4 +109,5 @@ func main() {
 	case <-time.After(10 * time.Second):
 		srv.Stop()
 	}
+	httpSrv.Close()
 }
