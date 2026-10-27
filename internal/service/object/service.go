@@ -13,6 +13,7 @@ import (
 
 	pb "caddr/gen/go"
 	"caddr/internal/errs"
+	"caddr/internal/metric"
 	"caddr/internal/model"
 
 	"google.golang.org/grpc/codes"
@@ -89,6 +90,7 @@ func (s *Service) Upload(
 	)
 
 	h := sha256.New()
+	start := time.Now()
 	for {
 		total += int64(len(rcv.Chunk))
 		if total > s.maxUploadSize {
@@ -114,6 +116,7 @@ func (s *Service) Upload(
 	}
 	pw.CloseWithError(recvErr)
 	uploadErr := <-errCh
+	elapsed := time.Since(start)
 
 	if recvErr != nil {
 		if _, ok := status.FromError(recvErr); ok {
@@ -128,8 +131,9 @@ func (s *Service) Upload(
 		return status.Error(codes.Internal, "upload failed")
 	}
 
-	hash := hex.EncodeToString(h.Sum(nil))
+	observer("upload", total, elapsed)
 
+	hash := hex.EncodeToString(h.Sum(nil))
 	md := &model.Metadata{
 		Id:          key,
 		Hash:        hash,
@@ -144,10 +148,14 @@ func (s *Service) Upload(
 		return nil
 	}
 
-	err = s.db.CreateMetadata(ctx, md, promote)
+	deduped, err := s.db.CreateMetadata(ctx, md, promote)
 	if err != nil {
 		log.Printf("create metadata error: %v\n", err)
 		return status.Error(codes.Internal, "upload failed")
+	}
+
+	if deduped {
+		metric.DedupHitsTotal.Inc()
 	}
 
 	return stream.SendAndClose(&pb.UploadResponse{
@@ -191,6 +199,7 @@ func (s *Service) Download(
 	}
 
 	buf := make([]byte, 1<<20) // 1 MiB
+	start := time.Now()
 	for {
 		n, err := data.Read(buf)
 		if n > 0 {
@@ -202,6 +211,7 @@ func (s *Service) Download(
 		}
 
 		if err == io.EOF {
+			observer("download", md.SizeBytes, time.Since(start))
 			return nil
 		}
 		if err != nil {
@@ -319,5 +329,6 @@ func (s *Service) Claim(
 		return nil, status.Error(codes.Internal, "claim failed")
 	}
 
+	metric.DedupHitsTotal.Inc()
 	return &pb.ClaimResponse{Key: key}, nil
 }
