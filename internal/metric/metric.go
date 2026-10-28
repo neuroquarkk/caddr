@@ -1,6 +1,10 @@
 package metric
 
-import "github.com/prometheus/client_golang/prometheus"
+import (
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
+)
 
 var (
 	ReqCount = prometheus.NewCounterVec(
@@ -36,6 +40,19 @@ var (
 			Buckets: prometheus.ExponentialBuckets(1<<20, 2, 12),
 		}, []string{"direction"},
 	)
+
+	GCRuns = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "caddr_gc_runs_total",
+			Help: "GC runs by outcome",
+		}, []string{"outcome"})
+
+	GCReclaimedBytes = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Name: "caddr_gc_reclaimed_bytes",
+			Help: "Total bytes reclaimed by GC",
+		},
+	)
 )
 
 func New() *prometheus.Registry {
@@ -47,7 +64,20 @@ func New() *prometheus.Registry {
 		ActiveStreams,
 		DedupHitsTotal,
 		TransferBytesPerSec,
+		GCRuns,
+		GCReclaimedBytes,
 	)
 
 	return reg
+}
+
+const minRateBytes = 64 << 10
+
+func ObserveRate(direction string, n int64, d time.Duration) {
+	if n < minRateBytes || d <= 0 {
+		return
+	}
+	TransferBytesPerSec.
+		WithLabelValues(direction).
+		Observe(float64(n) / d.Seconds())
 }

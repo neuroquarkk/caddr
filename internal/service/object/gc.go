@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"time"
+
+	"caddr/internal/metric"
 )
 
 func (s *Service) RunGC(
@@ -18,16 +20,20 @@ func (s *Service) RunGC(
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+			outcome := "success"
 			for {
-				ok, err := s.db.ReapOne(ctx, grace, s.blob.Delete)
+				size, ok, err := s.db.ReapOne(ctx, grace, s.blob.Delete)
 				if err != nil {
 					log.Printf("gc error: %v\n", err)
+					outcome = "error"
 					break
 				}
 				if !ok {
 					break
 				}
+				metric.GCReclaimedBytes.Add(float64(size))
 			}
+			metric.GCRuns.WithLabelValues(outcome).Inc()
 		}
 	}
 }

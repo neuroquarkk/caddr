@@ -131,7 +131,7 @@ func (s *Service) Upload(
 		return status.Error(codes.Internal, "upload failed")
 	}
 
-	observer("upload", total, elapsed)
+	metric.ObserveRate("upload", total, elapsed)
 
 	hash := hex.EncodeToString(h.Sum(nil))
 	md := &model.Metadata{
@@ -211,7 +211,7 @@ func (s *Service) Download(
 		}
 
 		if err == io.EOF {
-			observer("download", md.SizeBytes, time.Since(start))
+			metric.ObserveRate("download", md.SizeBytes, time.Since(start))
 			return nil
 		}
 		if err != nil {
