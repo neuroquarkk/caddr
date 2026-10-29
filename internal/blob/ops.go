@@ -14,6 +14,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
+func (b *Blob) Ping(ctx context.Context) error {
+	_, err := b.client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: b.bucket})
+	return err
+}
+
 func (b *Blob) Upload(
 	ctx context.Context,
 	key string,

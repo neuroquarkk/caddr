@@ -30,3 +30,7 @@ func New(ctx context.Context, dsn string) (*DB, error) {
 func (d *DB) Close() {
 	d.pool.Close()
 }
+
+func (d *DB) Ping(ctx context.Context) error {
+	return d.pool.Ping(ctx)
+}

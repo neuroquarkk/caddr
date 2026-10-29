@@ -13,11 +13,11 @@ import (
 	"caddr/internal/blob"
 	"caddr/internal/config"
 	"caddr/internal/db/postgres"
+	"caddr/internal/handler"
 	"caddr/internal/interceptor"
 	"caddr/internal/metric"
 	"caddr/internal/service"
 
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
@@ -26,6 +26,8 @@ func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(),
 		syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
+
+	reg := metric.New()
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -72,13 +74,12 @@ func main() {
 	}()
 
 	mux := http.NewServeMux()
-	metricHdl := metric.New()
-
-	mux.Handle(
-		"/metrics",
-		promhttp.HandlerFor(metricHdl, promhttp.HandlerOpts{}),
+	h := handler.New(reg,
+		handler.Check{Name: "postgres", Pinger: p},
+		handler.Check{Name: "blob", Pinger: b},
 	)
 
+	h.Register(mux)
 	httpSrv := &http.Server{
 		Addr:    ":2626",
 		Handler: mux,
@@ -97,6 +98,7 @@ func main() {
 	}()
 
 	<-ctx.Done()
+	h.SetShuttingDown()
 
 	done := make(chan struct{})
 	go func() {
@@ -109,5 +111,12 @@ func main() {
 	case <-time.After(10 * time.Second):
 		srv.Stop()
 	}
-	httpSrv.Close()
+
+	shutCtx, shutCancel := context.WithTimeout(context.Background(),
+		4*time.Second)
+	defer shutCancel()
+
+	if err := httpSrv.Shutdown(shutCtx); err != nil {
+		httpSrv.Close()
+	}
 }
