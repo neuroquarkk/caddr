@@ -23,7 +23,11 @@ func Register(
 	b object.BlobStore,
 	s Store,
 ) {
-	obj := object.New(b, s)
+	obj := object.New(b, s, object.Limits{
+		MaxUploads:   cfg.MAX_UPLOADS,
+		MaxDownloads: cfg.MAX_DOWNLOADS,
+		Wait:         cfg.LIMIT_WAIT,
+	})
 	go obj.RunGC(ctx, cfg.GC_INTERVAL, cfg.GC_GRACE)
 	pb.RegisterObjectServiceServer(srv, obj)
 

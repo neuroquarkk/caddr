@@ -28,13 +28,25 @@ type Service struct {
 	blob          BlobStore
 	db            DBStore
 	maxUploadSize int64
+	wait          time.Duration
+	upload        limiter
+	download      limiter
 }
 
-func New(b BlobStore, d DBStore) *Service {
+type Limits struct {
+	MaxUploads   int
+	MaxDownloads int
+	Wait         time.Duration
+}
+
+func New(b BlobStore, d DBStore, lim Limits) *Service {
 	return &Service{
 		blob:          b,
 		db:            d,
 		maxUploadSize: 1 << 30, // 1 GiB
+		wait:          lim.Wait,
+		upload:        newLimiter(lim.MaxUploads),
+		download:      newLimiter(lim.MaxDownloads),
 	}
 }
 
@@ -49,8 +61,14 @@ func (s *Service) Upload(
 	stream pb.ObjectService_UploadServer,
 ) error {
 	ctx := stream.Context()
-	key := uuid.New().String()
 
+	if !s.upload.acquire(ctx, s.wait) {
+		return status.Error(codes.ResourceExhausted,
+			"too many concurrent upload")
+	}
+	defer s.upload.release()
+
+	key := uuid.New().String()
 	rcv, err := stream.Recv()
 	if err == io.EOF {
 		return status.Error(codes.InvalidArgument, "empty upload")
@@ -94,7 +112,7 @@ func (s *Service) Upload(
 	for {
 		total += int64(len(rcv.Chunk))
 		if total > s.maxUploadSize {
-			recvErr = status.Errorf(codes.ResourceExhausted,
+			recvErr = status.Errorf(codes.InvalidArgument,
 				"upload exceeds %d bytes", s.maxUploadSize)
 			break
 		}
@@ -167,12 +185,18 @@ func (s *Service) Download(
 	in *pb.DownloadRequest,
 	stream pb.ObjectService_DownloadServer,
 ) error {
+	ctx := stream.Context()
+
+	if !s.download.acquire(ctx, s.wait) {
+		return status.Error(codes.ResourceExhausted,
+			"too many concurrent download")
+	}
+	defer s.download.release()
+
 	key := in.Key
 	if err := validateKey(key); err != nil {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
-
-	ctx := stream.Context()
 
 	md, err := s.db.GetMetadata(ctx, key)
 	if err != nil {

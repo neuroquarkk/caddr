@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -14,10 +15,13 @@ type BlobConfig struct {
 }
 
 type Config struct {
-	POSTGRES_URL string
-	GC_INTERVAL  time.Duration
-	GC_GRACE     time.Duration
-	Blob         BlobConfig
+	POSTGRES_URL  string
+	GC_INTERVAL   time.Duration
+	GC_GRACE      time.Duration
+	LIMIT_WAIT    time.Duration
+	MAX_UPLOADS   int
+	MAX_DOWNLOADS int
+	Blob          BlobConfig
 }
 
 func Load() (*Config, error) {
@@ -31,13 +35,21 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	wait, err := envDuration("LIMIT_WAIT", 8*time.Second)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
 		POSTGRES_URL: envString(
 			"POSTGRES_URL",
 			"postgres://postgres:postgres@localhost:5432/caddr_db",
 		),
-		GC_INTERVAL: interval,
-		GC_GRACE:    grace,
+		GC_INTERVAL:   interval,
+		GC_GRACE:      grace,
+		MAX_UPLOADS:   envInt("MAX_UPLOADS", 32),
+		MAX_DOWNLOADS: envInt("MAX_DOWNLOADS", 96),
+		LIMIT_WAIT:    wait,
 		Blob: BlobConfig{
 			Endpoint: envString("BLOB_URL", "http://localhost:8333"),
 			Key:      envString("BLOB_KEY", "admin"),
@@ -68,4 +80,13 @@ func envDuration(key string, def time.Duration) (time.Duration, error) {
 		return 0, fmt.Errorf("%s must be positive", key)
 	}
 	return d, nil
+}
+
+func envInt(key string, def int) int {
+	if v, ok := os.LookupEnv(key); ok {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			return n
+		}
+	}
+	return def
 }
