@@ -1,0 +1,80 @@
+services:
+  server:
+    build:
+      context: .
+    container_name: caddr-server
+    environment:
+      POSTGRES_URL: postgres://postgres:postgres@postgres:5432/caddr_db
+      BLOB_URL: http://seaweed:8333
+      BLOB_KEY: admin
+      BLOB_SECRET: secret123
+      BLOB_BUCKET: caddr
+    ports:
+      - "8081:8081"
+      - "26262:26262"
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seaweed:
+        condition: service_started
+
+  postgres:
+    image: postgres:18.4
+    container_name: caddr-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: caddr_db
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d caddr_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 2s
+    volumes:
+      - pgdata:/var/lib/postgresql
+    restart: unless-stopped
+
+  seaweed:
+    image: chrislusf/seaweedfs:latest
+    container_name: caddr-seaweed
+    environment:
+      AWS_ACCESS_KEY_ID: admin
+      AWS_SECRET_ACCESS_KEY: secret123
+      S3_BUCKET: caddr
+    ports:
+      - "8333:8333"
+      - "23646:23646"
+    volumes:
+      - seaweed-data:/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    container_name: caddr-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./configs/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.0
+    container_name: caddr-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+volumes:
+  pgdata:
+  seaweed-data:
+  prometheus-data:
+  grafana-storage:

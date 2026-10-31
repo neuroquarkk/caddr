@@ -1,0 +1,10 @@
+*
+
+!go.mod
+!go.sum
+!buf.gen.yaml
+!buf.yaml
+
+!cmd/server/**
+!internal/**
+!proto/**
