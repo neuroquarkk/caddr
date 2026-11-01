@@ -16,7 +16,7 @@ const uploadChunkSize = 64 * 1024
 
 func (c *Client) cmdUpload(ctx context.Context, args []string) error {
 	if len(args) != 1 {
-		return errors.New("usage: caddr put <file|->")
+		return errors.New("usage: caddr upload <file|->")
 	}
 	target := args[0]
 
@@ -76,7 +76,7 @@ func (c *Client) cmdUpload(ctx context.Context, args []string) error {
 
 func (c *Client) cmdDownload(ctx context.Context, args []string) error {
 	if len(args) < 1 || len(args) > 2 {
-		return errors.New("usage: caddr get <key> [file]")
+		return errors.New("usage: caddr download <key> [file]")
 	}
 
 	stream, err := c.obj.Download(ctx, &pb.DownloadRequest{Key: args[0]})

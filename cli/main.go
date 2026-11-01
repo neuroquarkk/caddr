@@ -51,6 +51,10 @@ func run(ctx context.Context, addr string, args []string) error {
 		return client.cmdRm(ctx, args)
 	case "claim":
 		return client.cmdClaim(ctx, args)
+	case "ping":
+		return client.cmdPing(ctx)
+	case "ref":
+		return client.cmdRef(ctx, args)
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
