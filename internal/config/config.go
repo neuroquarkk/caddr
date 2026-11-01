@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -21,6 +22,7 @@ type Config struct {
 	LIMIT_WAIT    time.Duration
 	MAX_UPLOADS   int
 	MAX_DOWNLOADS int
+	AUTH_TOKEN    string
 	Blob          BlobConfig
 }
 
@@ -40,6 +42,11 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	token, err := envSecret("AUTH_TOKEN")
+	if err != nil {
+		return nil, err
+	}
+
 	return &Config{
 		POSTGRES_URL: envString(
 			"POSTGRES_URL",
@@ -50,6 +57,7 @@ func Load() (*Config, error) {
 		MAX_UPLOADS:   envInt("MAX_UPLOADS", 32),
 		MAX_DOWNLOADS: envInt("MAX_DOWNLOADS", 96),
 		LIMIT_WAIT:    wait,
+		AUTH_TOKEN:    token,
 		Blob: BlobConfig{
 			Endpoint: envString("BLOB_URL", "http://localhost:8333"),
 			Key:      envString("BLOB_KEY", "admin"),
@@ -89,4 +97,22 @@ func envInt(key string, def int) int {
 		}
 	}
 	return def
+}
+
+func envSecret(key string) (string, error) {
+	path := os.Getenv(key + "_FILE")
+	if path == "" {
+		return "", nil // not configured
+	}
+
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("read %s_FILE: %w", key, err)
+	}
+
+	v := strings.TrimSpace(string(b))
+	if v == "" {
+		return "", fmt.Errorf("%s_FILE is empty", key)
+	}
+	return v, nil
 }

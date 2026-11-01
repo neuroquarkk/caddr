@@ -15,24 +15,47 @@ func main() {
 		syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	var addr string
+	var addr, token string
 	flag.StringVar(&addr, "addr", "localhost:8081", "server address")
+	flag.StringVar(&token, "token", "", "token file path")
 	flag.Parse()
 
-	if err := run(ctx, addr, flag.Args()); err != nil {
+	tok, err := loadToken(token)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	if err := run(ctx, addr, tok, flag.Args()); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, addr string, args []string) error {
+func loadToken(flagVal string) (string, error) {
+	p := flagVal
+	if p == "" {
+		p = os.Getenv("AUTH_TOKEN_FILE")
+	}
+
+	if p != "" {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return "", fmt.Errorf("read AUTH_TOKEN_FILE: %w", err)
+		}
+		return strings.TrimSpace(string(b)), nil
+	}
+	return p, nil
+}
+
+func run(ctx context.Context, addr, token string, args []string) error {
 	if len(args) == 0 {
 		return fmt.Errorf("no command provided")
 	}
 
 	cmd, args := strings.ToLower(args[0]), args[1:]
 
-	client, err := NewClient(addr)
+	client, err := NewClient(addr, token)
 	if err != nil {
 		return fmt.Errorf("connect to %s: %w", addr, err)
 	}

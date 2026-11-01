@@ -52,15 +52,27 @@ func main() {
 		log.Fatalf("failed to listen: %v\n", err)
 	}
 
+	unary := []grpc.UnaryServerInterceptor{
+		interceptor.UnaryMetricInterceptor,
+		interceptor.UnaryLoggingInterceptor,
+	}
+
+	stream := []grpc.StreamServerInterceptor{
+		interceptor.StreamingMetricInterceptor,
+		interceptor.StreamLoggingInterceptor,
+	}
+
+	if cfg.AUTH_TOKEN != "" {
+		a := interceptor.NewAuth(cfg.AUTH_TOKEN)
+		unary = append(unary, a.Unary)
+		stream = append(stream, a.Stream)
+	} else {
+		log.Println("AUTH_TOKEN not set, auth disabled")
+	}
+
 	srv := grpc.NewServer(
-		grpc.ChainUnaryInterceptor(
-			interceptor.UnaryMetricInterceptor,
-			interceptor.UnaryLoggingInterceptor,
-		),
-		grpc.ChainStreamInterceptor(
-			interceptor.StreamingMetricInterceptor,
-			interceptor.StreamLoggingInterceptor,
-		),
+		grpc.ChainUnaryInterceptor(unary...),
+		grpc.ChainStreamInterceptor(stream...),
 	)
 
 	service.Register(ctx, srv, cfg, b, p)
