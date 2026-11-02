@@ -6,8 +6,9 @@ ENDPOINT_URL="${ENDPOINT_URL:-http://localhost:8333}"
 BUCKET_NAME="${BUCKET_NAME:-caddr}"
 
 tries=0
+echo "waiting for s3..."
 until aws --endpoint-url "${ENDPOINT_URL}" s3api list-buckets >/dev/null 2>&1; do
-    echo "waiting for s3..."
+    tries=$((tries + 1))
     if [ "${tries}" -ge 30 ]; then
         echo "s3 not reachable at ${ENDPOINT_URL} after ${tries}"
         exit 1
