@@ -8,3 +8,5 @@
 !cmd/server/**
 !internal/**
 !proto/**
+
+!cli/**

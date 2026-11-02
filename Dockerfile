@@ -17,14 +17,18 @@ RUN --mount=type=cache,id=caddr-mod-cache,target=/go/pkg/mod \
 COPY . .
 RUN --mount=type=cache,id=caddr-mod-cache,target=/go/pkg/mod \
     --mount=type=cache,id=caddr-build-cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o server ./cmd/server
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ./bin/server ./cmd/server && \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o ./bin/cli ./cli
 
 
 # Run stage
-FROM gcr.io/distroless/static-debian13 AS run
+FROM alpine:3.24.3 AS run
+
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+COPY --from=builder /app/bin/server /usr/local/bin/server
+COPY --from=builder /app/bin/cli /usr/local/bin/caddr
+
+USER appuser
 WORKDIR /app
-
-COPY --from=builder /app/server .
-USER nonroot:nonroot
-
-CMD [ "./server" ]
+CMD [ "server" ]
