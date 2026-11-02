@@ -15,9 +15,14 @@ func main() {
 		syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	var addr, token string
+	var (
+		addr, token string
+		secure      bool
+	)
+
 	flag.StringVar(&addr, "addr", "localhost:8081", "server address")
 	flag.StringVar(&token, "token", "", "token file path")
+	flag.BoolVar(&secure, "secure", true, "allow secure connection")
 	flag.Parse()
 
 	tok, err := loadToken(token)
@@ -26,7 +31,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	if err := run(ctx, addr, tok, flag.Args()); err != nil {
+	if err := run(ctx, addr, tok, secure, flag.Args()); err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}
@@ -48,14 +53,19 @@ func loadToken(flagVal string) (string, error) {
 	return p, nil
 }
 
-func run(ctx context.Context, addr, token string, args []string) error {
+func run(
+	ctx context.Context,
+	addr, token string,
+	secure bool,
+	args []string,
+) error {
 	if len(args) == 0 {
 		return fmt.Errorf("no command provided")
 	}
 
 	cmd, args := strings.ToLower(args[0]), args[1:]
 
-	client, err := NewClient(addr, token)
+	client, err := NewClient(addr, token, secure)
 	if err != nil {
 		return fmt.Errorf("connect to %s: %w", addr, err)
 	}

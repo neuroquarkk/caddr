@@ -3,8 +3,8 @@
 set -euo pipefail
 
 SIZE_MB="${1:-20}"
-HOST="${2:-localhost}"
-PORT="${3:-8081}"
+ADDR="${2:-localhost:8081}"
+TOKEN_FILE="secrets/auth_token"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -17,10 +17,10 @@ DST="$WORK/dst.bin"
 
 head -c "$((SIZE_MB * 1024 * 1024))" /dev/urandom >"$SRC"
 
-KEY="$("$CLI" -host "$HOST" -port "$PORT" upload "$SRC")"
-"$CLI" -host "$HOST" -port "$PORT" stat "$KEY"
-"$CLI" -host "$HOST" -port "$PORT" download "$KEY" "$DST" >/dev/null
-"$CLI" -host "$HOST" -port "$PORT" delete "$KEY" >/dev/null
+KEY="$("$CLI" -token "$TOKEN_FILE" -addr "$ADDR" upload "$SRC")"
+"$CLI" -token "$TOKEN_FILE" -addr "$ADDR" info "$KEY"
+"$CLI" -token "$TOKEN_FILE" -addr "$ADDR" download "$KEY" "$DST" >/dev/null
+"$CLI" -token "$TOKEN_FILE" -addr "$ADDR" rm "$KEY" >/dev/null
 
 if cmp -s "$SRC" "$DST"; then
     echo "OK: ${SIZE_MB}MB matches (key=$KEY)"

@@ -1,0 +1,11 @@
+{
+    servers {
+        protocols h1 h2
+    }
+
+    local_certs
+}
+
+localhost, caddy {
+    reverse_proxy h2c://server:8081
+}

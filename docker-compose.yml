@@ -19,6 +19,19 @@ services:
       - seaweed
     restart: "no"
 
+  caddy:
+    image: caddy:2
+    container_name: caddr-caddy
+    ports:
+      - "8081:443"
+    volumes:
+      - ./configs/caddy/Caddyfile:/etc/caddy/Caddyfile
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    depends_on:
+      - server
+
   server:
     build:
       context: .
@@ -33,7 +46,7 @@ services:
     secrets:
       - auth_token
     ports:
-      - "8081:8081"
+      # - "8081:8081"
       - "26262:26262"
     restart: unless-stopped
     depends_on:
@@ -107,3 +120,5 @@ volumes:
   seaweed-data:
   prometheus-data:
   grafana-storage:
+  caddy-data:
+  caddy-config:

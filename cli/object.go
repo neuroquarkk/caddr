@@ -65,7 +65,7 @@ func (c *Client) cmdUpload(ctx context.Context, args []string) error {
 			if err != nil {
 				return err
 			}
-			fmt.Printf("key: %s\n", resp.Key)
+			fmt.Println(resp.Key)
 			return nil
 		}
 		if err != nil {

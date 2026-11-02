@@ -3,8 +3,12 @@ package main
 import (
 	pb "caddr/gen/go"
 	"context"
+	"crypto/x509"
+	"fmt"
+	"os"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 )
@@ -15,11 +19,27 @@ type Client struct {
 	ref  pb.RefServiceClient
 }
 
-func NewClient(addr, token string) (*Client, error) {
-	opts := []grpc.DialOption{
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+func NewClient(addr, token string, secure bool) (*Client, error) {
+	var creds credentials.TransportCredentials
+	if secure {
+		caBytes, err := os.ReadFile("secrets/certs/root.crt")
+		if err != nil {
+			return nil, err
+		}
+
+		pool := x509.NewCertPool()
+		if !pool.AppendCertsFromPEM(caBytes) {
+			return nil, fmt.Errorf("failed to parse CA certs")
+		}
+
+		creds = credentials.NewClientTLSFromCert(pool, "")
+	} else {
+		creds = insecure.NewCredentials()
 	}
 
+	opts := []grpc.DialOption{
+		grpc.WithTransportCredentials(creds),
+	}
 	if token != "" {
 		opts = append(opts,
 			grpc.WithUnaryInterceptor(tokenUnary(token)),
