@@ -17,6 +17,10 @@ func (d *DB) CreateMetadata(
 	m *model.Metadata,
 	promote func(ctx context.Context) error,
 ) (bool, error) {
+	// 1. upsert the blob row: insert with ref_count 1 or increment existing
+	// 2. insert the metadata row
+	// 3. if it was the first reference (ref_count == 1), run promote
+	// 4. commit
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
 		return false, err
@@ -42,6 +46,9 @@ func (d *DB) CreateMetadata(
 		return false, err
 	}
 
+	// gc can delete the stored object but can fail to commit transaction,
+	// leaving a row with ref_count = 0 and no object
+	// promoting here puts the object back
 	if count == 1 {
 		if err := promote(ctx); err != nil {
 			return false, err
@@ -55,6 +62,10 @@ func (d *DB) DeleteMetadata(
 	ctx context.Context,
 	id string,
 ) error {
+	// 1. delete the metadata row and read its hash. a fk violation means a ref
+	//    still points at it (ErrInUse)
+	// 2. decrement the blob's ref_count and unref_at when it reaches 0
+	// 3. commit
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -137,6 +148,11 @@ func (d *DB) ReapOne(
 	grace time.Duration,
 	remove func(ctx context.Context, hash string) error,
 ) (int64, bool, error) {
+	// 1. lock one blob with ref_count 0 and unref_at older than grace
+	//    SKIP LOCKED lets several instaces run without blocking each other
+	// 2. delete the blob row
+	// 3. delete the stored object
+	// 4. commit
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
 		return 0, false, err
@@ -178,6 +194,9 @@ func (d *DB) ClaimMetadata(
 	ctx context.Context,
 	m *model.Metadata,
 ) error {
+	// 1. increment ref_count but only where it is above 0
+	// 2. insert metadata row
+	// 3. commit
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
 		return err

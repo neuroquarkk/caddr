@@ -83,6 +83,7 @@ func (s *Service) Upload(
 	}
 
 	defer func() {
+		// detached from stream so cleanup still runs after client cancel
 		dCtx, cancel := context.WithTimeout(
 			context.WithoutCancel(ctx),
 			10*time.Second,
